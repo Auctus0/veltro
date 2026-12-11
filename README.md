@@ -39,7 +39,7 @@ office/
 - `veltro-ooxml`: `zip` ve `quick-xml` kullanarak `.docx`, `.xlsx` ve `.pptx` arşivlerini okuyan/yazan ortak ara gösterim (`WordDocument`, `Workbook`, `Presentation`) katmanı.
 - `veltro-formula`: Sözcük çözümleyici (`lexer`), AST ayrıştırıcı (`parser`), bağımlılık grafiği (`DependencyGraph`), topolojik yeniden hesaplama, aralık sıralama/filtreleme ve RFC-4180 CSV ayrıştırıcı/yazıcı.
 - `veltro-pdf`: `pdf-writer` ve `ttf-parser` ile sıfırdan PDF üreten ve sistemdeki TrueType yazı tiplerini (`Segoe UI`, `Arial`, `Calibri`, yedek olarak `DejaVu Sans`) `Type0`/`CIDFontType2` olarak gömen motor.
-- `@veltro/ui`: Üç uygulama arasında paylaşılan şerit menü (`Ribbon`), dosya görünümü (`FileBackstage`), kurtarma çubuğu (`RecoveryBanner`), bul/değiştir, renk/yazı tipi seçicileri, açık/koyu tema ve klavye kısayol yöneticisi (`useShortcuts`).
+- `@veltro/ui`: Üç uygulama arasında paylaşılan şerit menü (`Ribbon`), dosya görünümü (`FileBackstage`), kurtarma çubuğu (`RecoveryBanner`), bul/değiştir, renk/yazı tipi seçicileri, Açık/Koyu ve Liquid Glass (`Cam` / `Cam Koyu`) temaları ve klavye kısayol yöneticisi (`useShortcuts`).
 
 ## Teknik Özellikler
 
@@ -133,10 +133,10 @@ powershell -ExecutionPolicy Bypass -File scripts/register-windows-associations.p
 | --- | --- | --- | --- |
 | Taşınabilir `.exe` | `dist/portable/veltro-write.exe` | 4,92 MB | 5.154.304 |
 | Taşınabilir `.exe` | `dist/portable/veltro-grid.exe` | 5,16 MB | 5.412.352 |
-| Taşınabilir `.exe` | `dist/portable/veltro-deck.exe` | 4,80 MB | 5.037.568 |
-| NSIS Kurulum | `dist/installers/Veltro-Write-Setup.exe` | 1,78 MB | 1.864.114 |
-| NSIS Kurulum | `dist/installers/Veltro-Grid-Setup.exe` | 1,77 MB | 1.857.077 |
-| NSIS Kurulum | `dist/installers/Veltro-Deck-Setup.exe` | 1,65 MB | 1.733.758 |
+| Taşınabilir `.exe` | `dist/portable/veltro-deck.exe` | 4,80 MB | 5.037.056 |
+| NSIS Kurulum | `dist/installers/Veltro-Write-Setup.exe` | 1,78 MB | 1.863.575 |
+| NSIS Kurulum | `dist/installers/Veltro-Grid-Setup.exe` | 1,77 MB | 1.856.074 |
+| NSIS Kurulum | `dist/installers/Veltro-Deck-Setup.exe` | 1,65 MB | 1.734.029 |
 
 ## Temel Klavye Kısayolları
 

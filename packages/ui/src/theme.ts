@@ -3,39 +3,39 @@ import type { ThemeMode, VeltroAppId } from "./types.ts";
 
 export const VELTRO_UI_VERSION = "0.1.0";
 
-export const THEME_MODES: readonly ThemeMode[] = ["light", "dark", "nokta-light", "nokta-dark"];
+export const THEME_MODES: readonly ThemeMode[] = ["light", "dark", "cam-light", "cam-dark"];
 
 export const THEME_META: Record<
   ThemeMode,
-  { label: string; shortLabel: string; description: string; isDark: boolean; isNokta: boolean }
+  { label: string; shortLabel: string; description: string; isDark: boolean; isGlass: boolean }
 > = {
   light: {
     label: "Açık",
     shortLabel: "Açık",
     description: "Standart açık kurumsal görünüm",
     isDark: false,
-    isNokta: false,
+    isGlass: false,
   },
   dark: {
     label: "Koyu",
     shortLabel: "Koyu",
     description: "Standart koyu kurumsal görünüm",
     isDark: true,
-    isNokta: false,
+    isGlass: false,
   },
-  "nokta-light": {
-    label: "Nokta Cam",
+  "cam-light": {
+    label: "Cam",
     shortLabel: "Cam",
-    description: "Nokta Liquid Glass açık cam görünüm",
+    description: "Liquid Glass açık cam görünüm",
     isDark: false,
-    isNokta: true,
+    isGlass: true,
   },
-  "nokta-dark": {
-    label: "Nokta Koyu",
-    shortLabel: "Nokta Koyu",
-    description: "Nokta Liquid Glass koyu cam görünüm",
+  "cam-dark": {
+    label: "Cam Koyu",
+    shortLabel: "Cam Koyu",
+    description: "Liquid Glass koyu cam görünüm",
     isDark: true,
-    isNokta: true,
+    isGlass: true,
   },
 };
 
@@ -45,18 +45,18 @@ export const VELTRO_ACCENTS: Record<VeltroAppId, string> = {
   deck: "#C43E1C",
 } as const;
 
-export const VELTRO_NOKTA_ACCENTS: Record<VeltroAppId, { light: string; dark: string }> = {
-  write: { light: "#0A6CFF", dark: "#2563EB" },
-  grid: { light: "#047857", dark: "#047857" },
-  deck: { light: "#E11D48", dark: "#E11D48" },
+export const VELTRO_CAM_DARK_ACCENTS: Record<VeltroAppId, string> = {
+  write: "#3B82F6",
+  grid: "#1E9E5A",
+  deck: "#DC5A38",
 } as const;
 
 export function isDarkTheme(theme: ThemeMode): boolean {
-  return theme === "dark" || theme === "nokta-dark";
+  return theme === "dark" || theme === "cam-dark";
 }
 
-export function isNoktaTheme(theme: ThemeMode): boolean {
-  return theme === "nokta-light" || theme === "nokta-dark";
+export function isCamTheme(theme: ThemeMode): boolean {
+  return theme === "cam-light" || theme === "cam-dark";
 }
 
 export function getNextTheme(theme: ThemeMode): ThemeMode {
@@ -86,8 +86,8 @@ function adjustHexBrightness(hex: string, factor: number): string {
 
 export function deriveAccentTokens(accentHex: string, theme: ThemeMode): Record<string, string> {
   const rgb = parseHexRgb(accentHex);
-  const softAlpha = isDarkTheme(theme) ? 0.22 : theme === "nokta-light" ? 0.11 : 0.09;
-  const focusAlpha = isDarkTheme(theme) ? 0.5 : theme === "nokta-light" ? 0.42 : 0.4;
+  const softAlpha = isDarkTheme(theme) ? 0.22 : theme === "cam-light" ? 0.11 : 0.09;
+  const focusAlpha = isDarkTheme(theme) ? 0.5 : theme === "cam-light" ? 0.42 : 0.4;
   return {
     "--veltro-accent": accentHex,
     "--veltro-accent-hover": adjustHexBrightness(accentHex, 0.88),
@@ -139,12 +139,13 @@ export function getStoredTheme(storageKey = "veltro-theme", fallback: ThemeMode 
   if (typeof window === "undefined") return fallback;
   try {
     const raw = window.localStorage.getItem(storageKey);
-    if (raw === "nokta") return "nokta-light";
+    if (raw === "cam" || raw === "nokta" || raw === "nokta-light") return "cam-light";
+    if (raw === "nokta-dark") return "cam-dark";
     if (
       raw === "light" ||
       raw === "dark" ||
-      raw === "nokta-light" ||
-      raw === "nokta-dark"
+      raw === "cam-light" ||
+      raw === "cam-dark"
     ) {
       return raw;
     }

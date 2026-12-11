@@ -388,7 +388,7 @@
   color: var(--veltro-accent);
 }
 
-:is([data-theme="dark"], [data-theme="nokta-dark"]) .veltro-ribbon-btn.is-active {
+:is([data-theme="dark"], [data-theme="cam-dark"]) .veltro-ribbon-btn.is-active {
   color: var(--veltro-text);
 }
 
@@ -502,7 +502,7 @@
   font-weight: 600;
 }
 
-:is([data-theme="dark"], [data-theme="nokta-dark"]) .veltro-dropdown-item.is-selected {
+:is([data-theme="dark"], [data-theme="cam-dark"]) .veltro-dropdown-item.is-selected {
   color: var(--veltro-text);
 }
 
@@ -1105,50 +1105,52 @@
   border-bottom: 1px solid #3a3a3a;
 }
 
-.veltro-theme-preview--nokta-light {
-  background: radial-gradient(circle at 20% 20%, rgba(10, 108, 255, 0.16), transparent 55%),
-    linear-gradient(135deg, #eef2f9, #f4f4f6);
-  border-color: rgba(15, 15, 20, 0.14);
+.veltro-theme-preview--cam-light {
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 255, 255, 0.72), transparent 65%),
+    linear-gradient(160deg, #e5e8ee 0%, #eef0f4 48%, #e2e6ec 100%);
+  border-color: rgba(15, 23, 42, 0.14);
 }
 
-.veltro-theme-preview--nokta-light .veltro-theme-preview-bar {
+.veltro-theme-preview--cam-light .veltro-theme-preview-bar {
   display: flex;
   align-items: center;
   height: 10px;
   padding: 0 4px;
-  background: rgba(255, 255, 255, 0.72);
-  border-bottom: 1px solid rgba(15, 15, 20, 0.1);
-  backdrop-filter: blur(6px);
+  background: rgba(255, 255, 255, 0.68);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
 }
 
-.veltro-theme-preview--nokta-light .veltro-theme-preview-pill {
+.veltro-theme-preview--cam-light .veltro-theme-preview-pill {
   width: 14px;
   height: 5px;
-  border-radius: 9999px;
-  background: #0a6cff;
+  border-radius: 3px;
+  background: var(--veltro-accent);
 }
 
-.veltro-theme-preview--nokta-dark {
-  background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.24), transparent 55%),
-    linear-gradient(180deg, #111118, #09090b);
+.veltro-theme-preview--cam-dark {
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
+    linear-gradient(160deg, #121418 0%, #0d0e11 52%, #15171c 100%);
   border-color: rgba(255, 255, 255, 0.16);
 }
 
-.veltro-theme-preview--nokta-dark .veltro-theme-preview-bar {
+.veltro-theme-preview--cam-dark .veltro-theme-preview-bar {
   display: flex;
   align-items: center;
   height: 10px;
   padding: 0 4px;
-  background: rgba(20, 22, 29, 0.78);
+  background: rgba(28, 30, 36, 0.74);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
 }
 
-.veltro-theme-preview--nokta-dark .veltro-theme-preview-pill {
+.veltro-theme-preview--cam-dark .veltro-theme-preview-pill {
   width: 14px;
   height: 5px;
-  border-radius: 9999px;
-  background: #2563eb;
+  border-radius: 3px;
+  background: var(--veltro-accent);
 }
 
 .veltro-doc-info-list {
@@ -1419,7 +1421,7 @@
   color: var(--veltro-accent);
 }
 
-:is([data-theme="dark"], [data-theme="nokta-dark"]) .veltro-find-tab.is-active {
+:is([data-theme="dark"], [data-theme="cam-dark"]) .veltro-find-tab.is-active {
   color: var(--veltro-text);
 }
 
@@ -1576,44 +1578,58 @@
 }
 
 /* ==========================================================================
-   Nokta Liquid Glass Surface & Motion
+   Cam Liquid Glass Surface & Motion
    ========================================================================== */
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]).veltro-shell,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-shell,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-workspace,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-content {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]).veltro-shell,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-shell,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage {
+  background-color: var(--veltro-bg);
   background-image: var(--veltro-backdrop-gradient);
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-titlebar,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-workspace,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-content {
+  background-color: transparent;
+  background-image: none;
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-titlebar,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-statusbar {
   backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
   -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
   box-shadow: var(--veltro-glass-highlight);
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-recovery-banner {
+  backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  box-shadow: var(--veltro-glass-highlight);
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon {
   background-color: transparent;
   border-bottom-color: transparent;
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tabbar {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tabbar {
   align-items: center;
-  padding: 4px 10px 2px 10px;
+  padding: 5px 10px 2px 10px;
+  gap: 6px;
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn {
-  border-radius: 9999px;
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-file-tab-btn {
+  border-radius: 7px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab {
   height: 26px;
   border: 1px solid transparent;
-  border-radius: 9999px;
+  border-radius: 7px;
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab.is-active {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab.is-active {
   background-color: var(--veltro-surface-elevated);
   border-color: var(--veltro-border);
   box-shadow: var(--veltro-shadow-xs), var(--veltro-glass-highlight);
@@ -1621,152 +1637,208 @@
   padding-bottom: 0;
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab.is-active::after {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab.is-active::after {
   display: none;
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-panel {
-  margin: 4px 10px 6px;
-  border-radius: var(--veltro-radius-md);
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-panel {
+  margin: 3px 10px 6px;
+  background-color: var(--veltro-ribbon-bg);
+  border-radius: 12px;
   border: 1px solid var(--veltro-border);
   backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
   -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
   box-shadow: var(--veltro-shadow-sm), var(--veltro-glass-highlight);
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-dropdown-popover,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-modal,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-dialog,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card {
-  border-radius: var(--veltro-radius-lg);
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-input,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-select,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-qat-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-collapse-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-color-native-input,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-color-none-btn {
+  border-radius: 6px;
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-input,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-select {
+  background-color: var(--veltro-surface);
+  border-color: var(--veltro-border-strong);
+  box-shadow: var(--veltro-glass-highlight);
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-select option {
+  background-color: var(--veltro-bg);
+  color: var(--veltro-text);
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-btn:not(.veltro-btn--primary):not(.veltro-btn--ghost) {
+  box-shadow: var(--veltro-glass-highlight);
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-color-picker {
+  background-color: transparent;
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-dropdown-popover,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-modal,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-dialog,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-toast,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-card {
+  border-radius: 12px;
+  border-color: var(--veltro-border-strong);
+  backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
   box-shadow: var(--veltro-shadow-lg), var(--veltro-glass-highlight);
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card {
-  border-radius: var(--veltro-radius-md);
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-card {
+  border-color: var(--veltro-border);
+  box-shadow: var(--veltro-shadow-sm), var(--veltro-glass-highlight);
 }
 
-/* Tactile Spring Press Micro-Interaction */
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab {
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease,
-    border-color 140ms ease, box-shadow 140ms ease;
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav {
+  background-color: var(--veltro-accent);
+  background-color: color-mix(in srgb, var(--veltro-accent) 88%, transparent);
+  backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.12);
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn:active:not(:disabled),
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab:active:not(:disabled) {
-  transform: scale(0.97);
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-modal-footer,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-header {
+  background-color: var(--veltro-surface-alt);
+  border-color: var(--veltro-border);
+}
+
+/* Dignified Architectural Micro-Interaction */
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-qat-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-file-tab-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-collapse-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-statusbar-view-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-pct-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-theme-card,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-back,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav-btn,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-tab {
+  transition: transform 120ms ease, background-color 120ms ease,
+    border-color 120ms ease, box-shadow 120ms ease;
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-qat-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-file-tab-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-collapse-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-statusbar-view-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-pct-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-theme-card:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-back:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav-btn:active:not(:disabled),
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-tab:active:not(:disabled) {
+  transform: scale(0.988);
 }
 
 /* Accessibility: Reduced Transparency */
 @media (prefers-reduced-transparency: reduce) {
-  :root[data-theme="nokta-light"],
-  [data-theme="nokta-light"] {
+  :root[data-theme="cam-light"],
+  [data-theme="cam-light"] {
     --veltro-surface: rgba(255, 255, 255, 0.96);
-    --veltro-surface-alt: rgba(240, 240, 244, 0.96);
+    --veltro-surface-alt: rgba(244, 246, 250, 0.96);
     --veltro-surface-elevated: rgba(255, 255, 255, 0.98);
     --veltro-ribbon-bg: rgba(255, 255, 255, 0.96);
-    --veltro-titlebar-bg: rgba(244, 244, 246, 0.96);
-    --veltro-statusbar-bg: rgba(255, 255, 255, 0.96);
+    --veltro-titlebar-bg: rgba(248, 249, 251, 0.96);
+    --veltro-statusbar-bg: rgba(250, 251, 253, 0.96);
   }
 
-  :root[data-theme="nokta-dark"],
-  [data-theme="nokta-dark"] {
-    --veltro-surface: rgba(20, 22, 29, 0.96);
-    --veltro-surface-alt: rgba(20, 20, 24, 0.96);
-    --veltro-surface-elevated: rgba(24, 26, 34, 0.98);
-    --veltro-ribbon-bg: rgba(16, 16, 22, 0.96);
-    --veltro-titlebar-bg: rgba(9, 9, 11, 0.96);
-    --veltro-statusbar-bg: rgba(16, 16, 22, 0.96);
+  :root[data-theme="cam-dark"],
+  [data-theme="cam-dark"] {
+    --veltro-surface: rgba(28, 30, 36, 0.96);
+    --veltro-surface-alt: rgba(24, 26, 32, 0.96);
+    --veltro-surface-elevated: rgba(38, 40, 48, 0.98);
+    --veltro-ribbon-bg: rgba(26, 28, 34, 0.96);
+    --veltro-titlebar-bg: rgba(20, 22, 27, 0.96);
+    --veltro-statusbar-bg: rgba(22, 24, 29, 0.96);
   }
 
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-titlebar,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-panel,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-dropdown-popover,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-modal,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-dialog,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card,
-  .veltro-theme-preview--nokta-light .veltro-theme-preview-bar,
-  .veltro-theme-preview--nokta-dark .veltro-theme-preview-bar {
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-titlebar,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-statusbar,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-recovery-banner,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-panel,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-dropdown-popover,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-modal,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-dialog,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-toast,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-card,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav,
+  .veltro-theme-preview--cam-light .veltro-theme-preview-bar,
+  .veltro-theme-preview--cam-dark .veltro-theme-preview-bar {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav {
+    background-color: var(--veltro-accent);
   }
 }
 
 /* Accessibility: Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab {
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-qat-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-file-tab-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-collapse-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-statusbar-view-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-pct-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-theme-card,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-back,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav-btn,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-tab {
     transition: none;
   }
 
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn:active:not(:disabled),
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab:active:not(:disabled) {
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-qat-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-file-tab-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-collapse-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-statusbar-view-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-zoom-pct-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-theme-card:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-back:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav-btn:active:not(:disabled),
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-tab:active:not(:disabled) {
     transform: none;
   }
 }
 
 /* Accessibility: Forced Colors */
 @media (forced-colors: active) {
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-titlebar,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-panel,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab.is-active,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-dropdown-popover,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-modal,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-dialog,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card {
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-titlebar,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-statusbar,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-recovery-banner,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-panel,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-ribbon-tab.is-active,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-dropdown-popover,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-modal,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-find-dialog,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-toast,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-card,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-backstage-nav {
     border: 1px solid CanvasText;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

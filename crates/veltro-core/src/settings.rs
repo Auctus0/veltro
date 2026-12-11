@@ -18,9 +18,10 @@ pub enum Theme {
     #[default]
     Light,
     Dark,
-    #[serde(alias = "nokta")]
-    NoktaLight,
-    NoktaDark,
+    #[serde(alias = "cam", alias = "nokta", alias = "nokta-light")]
+    CamLight,
+    #[serde(alias = "nokta-dark")]
+    CamDark,
 }
 
 /// Shared desktop settings across Write, Grid, and Deck.

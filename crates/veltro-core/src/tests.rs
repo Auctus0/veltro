@@ -94,12 +94,12 @@ fn settings_defaults_partial_and_roundtrip() {
     assert!(!partial.ribbon_collapsed);
     assert_eq!(partial.autosave_interval_secs, 30);
 
-    // Roundtrip all Theme variants (kebab-case) and verify "nokta" alias.
+    // Roundtrip all Theme variants (kebab-case) and verify legacy aliases.
     for (theme, expected_json) in [
         (Theme::Light, r#""light""#),
         (Theme::Dark, r#""dark""#),
-        (Theme::NoktaLight, r#""nokta-light""#),
-        (Theme::NoktaDark, r#""nokta-dark""#),
+        (Theme::CamLight, r#""cam-light""#),
+        (Theme::CamDark, r#""cam-dark""#),
     ] {
         assert_eq!(serde_json::to_string(&theme).unwrap(), expected_json);
         assert_eq!(serde_json::from_str::<Theme>(expected_json).unwrap(), theme);
@@ -114,9 +114,17 @@ fn settings_defaults_partial_and_roundtrip() {
         assert_eq!(reloaded, settings);
     }
 
-    AtomicWriter::write_str(paths.settings_path(), r#"{"theme":"nokta"}"#).unwrap();
-    let aliased = AppSettings::load_from_paths(&paths).unwrap();
-    assert_eq!(aliased.theme, Theme::NoktaLight);
+    for (raw_theme, expected_theme) in [
+        ("cam", Theme::CamLight),
+        ("nokta", Theme::CamLight),
+        ("nokta-light", Theme::CamLight),
+        ("nokta-dark", Theme::CamDark),
+    ] {
+        let json = format!(r#"{{"theme":"{raw_theme}"}}"#);
+        AtomicWriter::write_str(paths.settings_path(), &json).unwrap();
+        let aliased = AppSettings::load_from_paths(&paths).unwrap();
+        assert_eq!(aliased.theme, expected_theme);
+    }
 }
 
 #[test]

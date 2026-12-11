@@ -20,13 +20,14 @@ import {
   Bold,
   Clipboard,
   Columns2,
+  Contrast,
   Copy,
-  Droplets,
   File,
   Heading,
   Highlighter,
   ImagePlus,
   Italic,
+  Layers,
   List,
   ListOrdered,
   Moon,
@@ -40,7 +41,6 @@ import {
   Scissors,
   Search,
   SeparatorHorizontal,
-  Sparkles,
   Strikethrough,
   Sun,
   Table as TableIcon,
@@ -661,19 +661,19 @@ export function buildWriteRibbonTabs({
               <div className="write-ribbon-row">
                 <RibbonButton
                   size="sm"
-                  icon={<Sparkles size={14} strokeWidth={1.5} />}
-                  label="Nokta Cam"
-                  tooltip="Nokta Cam Teması"
-                  active={theme === "nokta-light"}
-                  onClick={() => onThemeChange("nokta-light")}
+                  icon={<Layers size={14} strokeWidth={1.5} />}
+                  label="Cam"
+                  tooltip="Cam Teması"
+                  active={theme === "cam-light"}
+                  onClick={() => onThemeChange("cam-light")}
                 />
                 <RibbonButton
                   size="sm"
-                  icon={<Droplets size={14} strokeWidth={1.5} />}
-                  label="Nokta Koyu"
-                  tooltip="Nokta Koyu Teması"
-                  active={theme === "nokta-dark"}
-                  onClick={() => onThemeChange("nokta-dark")}
+                  icon={<Contrast size={14} strokeWidth={1.5} />}
+                  label="Cam Koyu"
+                  tooltip="Cam Koyu Teması"
+                  active={theme === "cam-dark"}
+                  onClick={() => onThemeChange("cam-dark")}
                 />
               </div>
             </div>

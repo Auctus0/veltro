@@ -1,14 +1,12 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
-import { AppWindow, Droplets, Moon, Redo2, Save, Sparkles, Sun, Undo2 } from "lucide-react";
+import { AppWindow, Contrast, Layers, Moon, Redo2, Save, Sun, Undo2 } from "lucide-react";
 import {
   applyTheme,
   deriveAccentTokens,
   getNextTheme,
-  isDarkTheme,
-  isNoktaTheme,
   THEME_META,
   VELTRO_APP_META,
-  VELTRO_NOKTA_ACCENTS,
+  VELTRO_CAM_DARK_ACCENTS,
 } from "../theme.ts";
 import type { RibbonTab, StatusViewControl, ThemeMode, VeltroAppId } from "../types.ts";
 import { RecoveryBanner, type RecoveryBannerProps } from "./RecoveryBanner.tsx";
@@ -176,9 +174,10 @@ export function AppShell({
 }: AppShellProps) {
   const meta = VELTRO_APP_META[appId];
   const resolvedName = appName ?? meta.name;
-  const resolvedAccent = isNoktaTheme(theme)
-    ? VELTRO_NOKTA_ACCENTS[appId][isDarkTheme(theme) ? "dark" : "light"]
-    : (accentColor ?? meta.accent);
+  const resolvedAccent =
+    theme === "cam-dark"
+      ? VELTRO_CAM_DARK_ACCENTS[appId]
+      : (accentColor ?? meta.accent);
   const resolvedTitle = documentTitle ?? meta.defaultTitle;
 
   useEffect(() => {
@@ -260,9 +259,9 @@ export function AppShell({
                   ? Sun
                   : theme === "dark"
                     ? Moon
-                    : theme === "nokta-light"
-                      ? Sparkles
-                      : Droplets;
+                    : theme === "cam-light"
+                      ? Layers
+                      : Contrast;
               return (
                 <button
                   type="button"

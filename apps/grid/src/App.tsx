@@ -12,13 +12,14 @@ import {
   ClipboardCopy,
   ClipboardPaste,
   Columns3,
-  Droplets,
+  Contrast,
   Eye,
   FileSpreadsheet,
   Filter,
   FilterX,
   Grid3x3,
   Italic,
+  Layers,
   LineChart,
   Moon,
   PaintBucket,
@@ -28,7 +29,6 @@ import {
   Rows3,
   Scissors,
   Snowflake,
-  Sparkles,
   Sun,
   TableProperties,
   Trash2,
@@ -1384,17 +1384,17 @@ export default function App() {
                 <div className="veltro-grid-ribbon-row">
                   <RibbonButton
                     size="sm"
-                    icon={<Sparkles size={14} />}
-                    label="Nokta Cam"
-                    active={theme === "nokta-light"}
-                    onClick={() => setTheme("nokta-light")}
+                    icon={<Layers size={14} />}
+                    label="Cam"
+                    active={theme === "cam-light"}
+                    onClick={() => setTheme("cam-light")}
                   />
                   <RibbonButton
                     size="sm"
-                    icon={<Droplets size={14} />}
-                    label="Nokta Koyu"
-                    active={theme === "nokta-dark"}
-                    onClick={() => setTheme("nokta-dark")}
+                    icon={<Contrast size={14} />}
+                    label="Cam Koyu"
+                    active={theme === "cam-dark"}
+                    onClick={() => setTheme("cam-dark")}
                   />
                 </div>
               </div>

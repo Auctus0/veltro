@@ -1147,6 +1147,7 @@ function DeckWorkspace() {
         onChangeTransition: handleChangeTransition,
         onApplyTransitionToAll: handleApplyTransitionToAll,
         onStartPresenter: (idx) => setPresenterStartIndex(idx),
+        onThemeChange: handleThemeChange,
       }),
     [
       activeSlideIndex,
@@ -1165,6 +1166,7 @@ function DeckWorkspace() {
       handleDeleteSlide,
       handleDuplicateSlide,
       handleReorderZ,
+      handleThemeChange,
       handleUpdateFillColor,
       handleUpdateStrokeColor,
       handleUpdateTextStyle,

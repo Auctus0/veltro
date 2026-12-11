@@ -280,7 +280,7 @@ export function FileBackstage({
                   >
                     <div className={`veltro-theme-preview veltro-theme-preview--${mode}`}>
                       <div className="veltro-theme-preview-bar">
-                        {mode.startsWith("nokta-") ? (
+                        {THEME_META[mode].isGlass ? (
                           <span className="veltro-theme-preview-pill" />
                         ) : null}
                       </div>

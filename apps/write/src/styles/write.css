@@ -277,42 +277,45 @@ body,
   border-radius: 0;
 }
 
-:is([data-theme="dark"], [data-theme="nokta-dark"]) .write-sheet {
+:is([data-theme="dark"], [data-theme="cam-dark"]) .write-sheet {
   border-color: var(--veltro-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
-/* Nokta Liquid Glass Theme Polish */
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .write-canvas-viewport {
+/* Cam Liquid Glass Theme Polish */
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-canvas-viewport {
   background-color: transparent;
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .write-ruler,
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .write-ruler-corner {
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-ruler,
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-ruler-corner {
+  background-color: var(--veltro-surface);
+  border-color: var(--veltro-border);
+  backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  box-shadow: var(--veltro-glass-highlight);
 }
 
-[data-theme="nokta-light"] .write-ruler,
-[data-theme="nokta-light"] .write-ruler-corner {
-  background-color: rgba(255, 255, 255, 0.68);
-  border-color: rgba(15, 15, 20, 0.1);
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-ruler-tick {
+  opacity: 0.72;
 }
 
-[data-theme="nokta-dark"] .write-ruler,
-[data-theme="nokta-dark"] .write-ruler-corner {
-  background-color: rgba(20, 20, 24, 0.72);
-  border-color: rgba(255, 255, 255, 0.1);
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-ruler-tick.is-cm {
+  opacity: 0.95;
 }
 
-:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .write-sheet {
-  border-radius: 6px;
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-ruler-label {
+  color: var(--veltro-text-secondary);
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-sheet {
+  border-radius: 4px;
   box-shadow: var(--veltro-shadow-md);
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .write-ruler,
-  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .write-ruler-corner {
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-ruler,
+  :is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-ruler-corner {
     background-color: var(--veltro-surface);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

@@ -8,17 +8,20 @@ import {
   ArrowUp,
   Bold,
   Circle,
+  Contrast,
   Copy,
   Image as ImageIcon,
   Italic,
   Layers,
   Minus,
+  Moon,
   PaintBucket,
   Palette,
   Play,
   PlusSquare,
   RectangleHorizontal,
   Square,
+  Sun,
   Table,
   Trash2,
   Triangle,
@@ -75,6 +78,7 @@ export interface BuildDeckRibbonOptions {
   onChangeTransition: (transition: SlideTransition) => void;
   onApplyTransitionToAll: () => void;
   onStartPresenter: (fromIndex: number) => void;
+  onThemeChange: (theme: ThemeMode) => void;
 }
 
 function getElementTextStyle(el: SlideElement | null): SlideTextStyle | null {
@@ -630,6 +634,52 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
             shortcut="Shift+F5"
             onClick={() => opts.onStartPresenter(opts.activeSlideIndex)}
           />
+        </RibbonGroup>
+      ),
+    },
+    {
+      id: "gorunum",
+      label: "Görünüm",
+      content: (
+        <RibbonGroup label="Tema">
+          <div className="deck-ribbon-stack">
+            <div className="deck-ribbon-row">
+              <RibbonButton
+                size="sm"
+                icon={<Sun size={14} strokeWidth={1.5} />}
+                label="Açık"
+                tooltip="Açık Tema"
+                active={opts.theme === "light"}
+                onClick={() => opts.onThemeChange("light")}
+              />
+              <RibbonButton
+                size="sm"
+                icon={<Moon size={14} strokeWidth={1.5} />}
+                label="Koyu"
+                tooltip="Koyu Tema"
+                active={opts.theme === "dark"}
+                onClick={() => opts.onThemeChange("dark")}
+              />
+            </div>
+            <div className="deck-ribbon-row">
+              <RibbonButton
+                size="sm"
+                icon={<Layers size={14} strokeWidth={1.5} />}
+                label="Cam"
+                tooltip="Cam Teması"
+                active={opts.theme === "cam-light"}
+                onClick={() => opts.onThemeChange("cam-light")}
+              />
+              <RibbonButton
+                size="sm"
+                icon={<Contrast size={14} strokeWidth={1.5} />}
+                label="Cam Koyu"
+                tooltip="Cam Koyu Teması"
+                active={opts.theme === "cam-dark"}
+                onClick={() => opts.onThemeChange("cam-dark")}
+              />
+            </div>
+          </div>
         </RibbonGroup>
       ),
     },

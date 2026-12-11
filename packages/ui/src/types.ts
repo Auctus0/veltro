@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export type VeltroAppId = "write" | "grid" | "deck";
 
-export type ThemeMode = "light" | "dark" | "nokta-light" | "nokta-dark";
+export type ThemeMode = "light" | "dark" | "cam-light" | "cam-dark";
 
 export interface RibbonTab {
   id: string;

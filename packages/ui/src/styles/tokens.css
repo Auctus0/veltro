@@ -134,153 +134,153 @@
 }
 
 /* ==========================================================================
-   Nokta Liquid Glass Themes (nokta-light & nokta-dark)
+   Cam Liquid Glass Themes (cam-light & cam-dark)
    ========================================================================== */
 
-:root[data-theme="nokta-light"],
-[data-theme="nokta-light"] {
+:root[data-theme="cam-light"],
+[data-theme="cam-light"] {
   color-scheme: light;
 
   /* Core Surfaces */
-  --veltro-bg: #f4f4f6;
-  --veltro-surface: rgba(255, 255, 255, 0.74);
-  --veltro-surface-alt: rgba(236, 236, 240, 0.72);
-  --veltro-surface-elevated: rgba(255, 255, 255, 0.88);
-  --veltro-ribbon-bg: rgba(255, 255, 255, 0.64);
-  --veltro-titlebar-bg: rgba(244, 244, 246, 0.74);
-  --veltro-statusbar-bg: rgba(255, 255, 255, 0.7);
-  --veltro-canvas-bg: #e8e8ed;
+  --veltro-bg: #e7eaef;
+  --veltro-surface: rgba(255, 255, 255, 0.66);
+  --veltro-surface-alt: rgba(244, 246, 250, 0.72);
+  --veltro-surface-elevated: rgba(255, 255, 255, 0.82);
+  --veltro-ribbon-bg: rgba(255, 255, 255, 0.62);
+  --veltro-titlebar-bg: rgba(248, 249, 251, 0.68);
+  --veltro-statusbar-bg: rgba(250, 251, 253, 0.68);
+  --veltro-canvas-bg: #e5e8ee;
 
   /* Borders */
-  --veltro-border: rgba(15, 15, 20, 0.1);
-  --veltro-border-strong: rgba(15, 15, 20, 0.18);
-  --veltro-border-subtle: rgba(15, 15, 20, 0.06);
+  --veltro-border: rgba(15, 23, 42, 0.10);
+  --veltro-border-strong: rgba(15, 23, 42, 0.17);
+  --veltro-border-subtle: rgba(15, 23, 42, 0.06);
 
   /* Typography */
-  --veltro-text: #111113;
-  --veltro-text-secondary: #3f3f46;
-  --veltro-text-muted: #686872;
-  --veltro-text-disabled: #8a8a94;
+  --veltro-text: #111318;
+  --veltro-text-secondary: #3b404b;
+  --veltro-text-muted: #5e6472;
+  --veltro-text-disabled: #8a909e;
 
   /* Brand & Accent */
-  --veltro-accent: #0a6cff;
-  --veltro-accent-hover: #0058db;
-  --veltro-accent-pressed: #0047b3;
-  --veltro-accent-soft: rgba(10, 108, 255, 0.12);
+  --veltro-accent: #185abd;
+  --veltro-accent-hover: #144a9e;
+  --veltro-accent-pressed: #103d82;
+  --veltro-accent-soft: rgba(24, 90, 189, 0.11);
   --veltro-accent-fg: #ffffff;
 
   /* Interactive States */
-  --veltro-hover: rgba(15, 15, 20, 0.055);
-  --veltro-active: rgba(15, 15, 20, 0.1);
-  --veltro-focus-ring: rgba(37, 99, 235, 0.45);
+  --veltro-hover: rgba(15, 23, 42, 0.05);
+  --veltro-active: rgba(15, 23, 42, 0.095);
+  --veltro-focus-ring: rgba(24, 90, 189, 0.42);
 
   /* Semantic Colors */
-  --veltro-success: #16a34a;
-  --veltro-success-bg: rgba(22, 163, 74, 0.1);
-  --veltro-success-border: rgba(22, 163, 74, 0.25);
-  --veltro-warning: #d97706;
-  --veltro-warning-bg: rgba(217, 119, 6, 0.1);
-  --veltro-warning-border: rgba(217, 119, 6, 0.25);
-  --veltro-danger: #dc2626;
-  --veltro-danger-bg: rgba(220, 38, 38, 0.1);
-  --veltro-danger-border: rgba(220, 38, 38, 0.25);
-  --veltro-info: #0284c7;
-  --veltro-info-bg: rgba(2, 132, 199, 0.1);
-  --veltro-info-border: rgba(2, 132, 199, 0.25);
+  --veltro-success: #107c41;
+  --veltro-success-bg: rgba(16, 124, 65, 0.10);
+  --veltro-success-border: rgba(16, 124, 65, 0.24);
+  --veltro-warning: #8a5300;
+  --veltro-warning-bg: rgba(217, 119, 6, 0.10);
+  --veltro-warning-border: rgba(217, 119, 6, 0.24);
+  --veltro-danger: #c50f1f;
+  --veltro-danger-bg: rgba(197, 15, 31, 0.10);
+  --veltro-danger-border: rgba(197, 15, 31, 0.24);
+  --veltro-info: #185abd;
+  --veltro-info-bg: rgba(24, 90, 189, 0.10);
+  --veltro-info-border: rgba(24, 90, 189, 0.24);
 
-  /* Shadows — Soft Layered Glass */
-  --veltro-shadow-xs: 0 1px 2px rgba(15, 15, 20, 0.04);
-  --veltro-shadow-sm: 0 2px 8px rgba(15, 15, 20, 0.06), 0 1px 2px rgba(15, 15, 20, 0.04);
-  --veltro-shadow-md: 0 8px 24px rgba(15, 15, 20, 0.09), 0 2px 6px rgba(15, 15, 20, 0.04);
-  --veltro-shadow-lg: 0 16px 40px rgba(15, 15, 20, 0.14), 0 4px 12px rgba(15, 15, 20, 0.06);
+  /* Shadows — Architectural Layered Glass */
+  --veltro-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --veltro-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --veltro-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --veltro-shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.13), 0 4px 12px rgba(15, 23, 42, 0.05);
 
   /* Backdrop & Liquid Glass */
-  --veltro-backdrop: rgba(15, 15, 20, 0.32);
-  --veltro-glass-blur: 14px;
-  --veltro-glass-saturate: 160%;
-  --veltro-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(15, 15, 20, 0.04);
-  --veltro-backdrop-gradient: radial-gradient(ellipse at 18% 12%, rgba(10, 108, 255, 0.11), transparent 52%), radial-gradient(ellipse at 84% 82%, rgba(16, 185, 129, 0.08), transparent 48%), linear-gradient(135deg, #eef2f9, #f4f4f6);
+  --veltro-backdrop: rgba(15, 23, 42, 0.28);
+  --veltro-glass-blur: 22px;
+  --veltro-glass-saturate: 185%;
+  --veltro-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -0.5px 0 rgba(15, 23, 42, 0.06);
+  --veltro-backdrop-gradient: radial-gradient(ellipse 80% 45% at 50% -10%, rgba(255, 255, 255, 0.72), transparent 65%), linear-gradient(160deg, #e5e8ee 0%, #eef0f4 48%, #e2e6ec 100%);
 
   /* Typography & Radii */
-  --veltro-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable", system-ui, sans-serif;
-  --veltro-font-mono: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
-  --veltro-radius-xs: 6px;
-  --veltro-radius-sm: 8px;
-  --veltro-radius-md: 12px;
-  --veltro-radius-lg: 16px;
-  --veltro-radius-xl: 20px;
+  --veltro-font-sans: "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --veltro-font-mono: "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
+  --veltro-radius-xs: 4px;
+  --veltro-radius-sm: 6px;
+  --veltro-radius-md: 7px;
+  --veltro-radius-lg: 12px;
+  --veltro-radius-xl: 12px;
 }
 
-:root[data-theme="nokta-dark"],
-[data-theme="nokta-dark"] {
+:root[data-theme="cam-dark"],
+[data-theme="cam-dark"] {
   color-scheme: dark;
 
   /* Core Surfaces */
-  --veltro-bg: #09090b;
-  --veltro-surface: rgba(20, 22, 29, 0.76);
-  --veltro-surface-alt: rgba(20, 20, 24, 0.78);
-  --veltro-surface-elevated: rgba(24, 26, 34, 0.9);
-  --veltro-ribbon-bg: rgba(16, 16, 22, 0.72);
-  --veltro-titlebar-bg: rgba(9, 9, 11, 0.82);
-  --veltro-statusbar-bg: rgba(16, 16, 22, 0.78);
-  --veltro-canvas-bg: #0d0e13;
+  --veltro-bg: #0f1115;
+  --veltro-surface: rgba(28, 30, 36, 0.64);
+  --veltro-surface-alt: rgba(24, 26, 32, 0.72);
+  --veltro-surface-elevated: rgba(38, 40, 48, 0.80);
+  --veltro-ribbon-bg: rgba(26, 28, 34, 0.60);
+  --veltro-titlebar-bg: rgba(20, 22, 27, 0.72);
+  --veltro-statusbar-bg: rgba(22, 24, 29, 0.70);
+  --veltro-canvas-bg: #111317;
 
   /* Borders */
-  --veltro-border: rgba(255, 255, 255, 0.1);
-  --veltro-border-strong: rgba(255, 255, 255, 0.18);
+  --veltro-border: rgba(255, 255, 255, 0.11);
+  --veltro-border-strong: rgba(255, 255, 255, 0.20);
   --veltro-border-subtle: rgba(255, 255, 255, 0.06);
 
   /* Typography */
-  --veltro-text: #f4f4f5;
-  --veltro-text-secondary: #d4d4dc;
-  --veltro-text-muted: #8f909b;
-  --veltro-text-disabled: #676873;
+  --veltro-text: #f2f4f8;
+  --veltro-text-secondary: #cfd4de;
+  --veltro-text-muted: #9299a8;
+  --veltro-text-disabled: #646b78;
 
   /* Brand & Accent */
-  --veltro-accent: #2563eb;
-  --veltro-accent-hover: #3b82f6;
+  --veltro-accent: #3b82f6;
+  --veltro-accent-hover: #2563eb;
   --veltro-accent-pressed: #1d4ed8;
   --veltro-accent-soft: rgba(59, 130, 246, 0.22);
   --veltro-accent-fg: #ffffff;
 
   /* Interactive States */
-  --veltro-hover: rgba(255, 255, 255, 0.075);
-  --veltro-active: rgba(255, 255, 255, 0.14);
-  --veltro-focus-ring: rgba(59, 130, 246, 0.55);
+  --veltro-hover: rgba(255, 255, 255, 0.07);
+  --veltro-active: rgba(255, 255, 255, 0.13);
+  --veltro-focus-ring: rgba(59, 130, 246, 0.50);
 
   /* Semantic Colors */
-  --veltro-success: #22c55e;
-  --veltro-success-bg: rgba(34, 197, 94, 0.14);
-  --veltro-success-border: rgba(34, 197, 94, 0.28);
-  --veltro-warning: #f59e0b;
-  --veltro-warning-bg: rgba(245, 158, 11, 0.14);
-  --veltro-warning-border: rgba(245, 158, 11, 0.28);
-  --veltro-danger: #ef4444;
-  --veltro-danger-bg: rgba(239, 68, 68, 0.14);
-  --veltro-danger-border: rgba(239, 68, 68, 0.28);
-  --veltro-info: #38bdf8;
-  --veltro-info-bg: rgba(56, 189, 248, 0.14);
-  --veltro-info-border: rgba(56, 189, 248, 0.28);
+  --veltro-success: #34c77b;
+  --veltro-success-bg: rgba(30, 158, 90, 0.16);
+  --veltro-success-border: rgba(30, 158, 90, 0.30);
+  --veltro-warning: #e0a83c;
+  --veltro-warning-bg: rgba(224, 168, 60, 0.14);
+  --veltro-warning-border: rgba(224, 168, 60, 0.28);
+  --veltro-danger: #e06c75;
+  --veltro-danger-bg: rgba(224, 108, 117, 0.14);
+  --veltro-danger-border: rgba(224, 108, 117, 0.28);
+  --veltro-info: #6ca0e8;
+  --veltro-info-bg: rgba(108, 160, 232, 0.14);
+  --veltro-info-border: rgba(108, 160, 232, 0.28);
 
-  /* Shadows — Deep Glass */
-  --veltro-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  /* Shadows — Deep Obsidian Glass */
+  --veltro-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.30);
   --veltro-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.36), 0 1px 2px rgba(0, 0, 0, 0.24);
   --veltro-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.48), 0 2px 6px rgba(0, 0, 0, 0.28);
   --veltro-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.36);
 
   /* Backdrop & Liquid Glass */
-  --veltro-backdrop: rgba(0, 0, 0, 0.6);
-  --veltro-glass-blur: 16px;
-  --veltro-glass-saturate: 150%;
-  --veltro-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
-  --veltro-backdrop-gradient: radial-gradient(ellipse at 18% 12%, rgba(59, 130, 246, 0.16), transparent 52%), radial-gradient(ellipse at 84% 82%, rgba(16, 185, 129, 0.1), transparent 48%), linear-gradient(180deg, #111118, #09090b);
+  --veltro-backdrop: rgba(0, 0, 0, 0.58);
+  --veltro-glass-blur: 22px;
+  --veltro-glass-saturate: 185%;
+  --veltro-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 -0.5px 0 rgba(0, 0, 0, 0.45);
+  --veltro-backdrop-gradient: radial-gradient(ellipse 80% 40% at 50% -12%, rgba(255, 255, 255, 0.065), transparent 60%), linear-gradient(160deg, #121418 0%, #0d0e11 52%, #15171c 100%);
 
   /* Typography & Radii */
-  --veltro-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI Variable", system-ui, sans-serif;
-  --veltro-font-mono: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
-  --veltro-radius-xs: 6px;
-  --veltro-radius-sm: 8px;
-  --veltro-radius-md: 12px;
-  --veltro-radius-lg: 16px;
-  --veltro-radius-xl: 20px;
+  --veltro-font-sans: "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --veltro-font-mono: "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
+  --veltro-radius-xs: 4px;
+  --veltro-radius-sm: 6px;
+  --veltro-radius-md: 7px;
+  --veltro-radius-lg: 12px;
+  --veltro-radius-xl: 12px;
 }

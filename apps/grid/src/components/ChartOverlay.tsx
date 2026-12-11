@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { GripHorizontal, Pencil, Trash2 } from "lucide-react";
-import { isDarkTheme, isNoktaTheme, type ThemeMode } from "@veltro/ui";
+import { isCamTheme, isDarkTheme, type ThemeMode } from "@veltro/ui";
 import type { ChartDataPayload, ChartSpec, ChartType } from "../types/grid.ts";
 
 const CORPORATE_CHART_COLORS = [
@@ -175,25 +175,25 @@ function ChartSvgRenderer({
   theme: ThemeMode;
 }) {
   const isDark = isDarkTheme(theme);
-  const isNokta = isNoktaTheme(theme);
-  const textFill = isNokta
+  const isCam = isCamTheme(theme);
+  const textFill = isCam
     ? isDark
-      ? "#D4D4DC"
-      : "#3F3F46"
+      ? "#CFD4DE"
+      : "#3B404B"
     : isDark
       ? "#D1D1D1"
       : "#444444";
-  const axisStroke = isNokta
+  const axisStroke = isCam
     ? isDark
-      ? "#2E3140"
-      : "#DCDDE3"
+      ? "#2C303B"
+      : "#D6DBE4"
     : isDark
       ? "#444444"
       : "#D2D0CE";
-  const gridStroke = isNokta
+  const gridStroke = isCam
     ? isDark
-      ? "#1E202A"
-      : "#E6E7EC"
+      ? "#23262F"
+      : "#E4E7ED"
     : isDark
       ? "#2F2F2F"
       : "#EDEBE9";
@@ -249,7 +249,7 @@ function ChartSvgRenderer({
             key={idx}
             d={s.d}
             fill={s.color}
-            stroke={isNokta ? (isDark ? "#141418" : "#FFFFFF") : isDark ? "#252525" : "#FFFFFF"}
+            stroke={isCam ? (isDark ? "#181A20" : "#FFFFFF") : isDark ? "#252525" : "#FFFFFF"}
             strokeWidth={1.5}
           />
         ))}
