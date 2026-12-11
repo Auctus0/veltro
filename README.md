@@ -1,0 +1,167 @@
+# Veltro
+
+Veltro; Rust ve Tauri v2 tabanlı, Windows masaüstü odaklı, üç bağımsız çalıştırılabilir uygulamadan (`.exe`) oluşan hafif bir ofis paketidir. Tüm belge ayrıştırma, formül hesaplama, OOXML serileştirme ve Unicode PDF üretimi yerel Rust katmanında yürütülür; kullanıcı arayüzü ise paylaşımlı bir React ve TypeScript bileşen kütüphanesi üzerinden WebView2 içinde çalışır.
+
+## Uygulamalar
+
+| Uygulama | Çalıştırılabilir Dosya | Desteklenen Formatlar | Dışa Aktarım | Temel Motor |
+| --- | --- | --- | --- | --- |
+| **Veltro Write** | `veltro-write.exe` | `.docx` (okuma ve yazma) | `.pdf` | TipTap v3 + `veltro-ooxml` + `veltro-pdf` |
+| **Veltro Grid** | `veltro-grid.exe` | `.xlsx`, `.csv` (okuma ve yazma) | `.csv`, `.pdf` | HTML5 Canvas + `veltro-formula` + `veltro-ooxml` + `veltro-pdf` |
+| **Veltro Deck** | `veltro-deck.exe` | `.pptx` (okuma ve yazma) | `.pdf` | React SVG/DOM Tuval + `veltro-ooxml` + `veltro-pdf` |
+
+## Mimari ve Depo Yapısı
+
+```text
+office/
+├── Cargo.toml                  # Rust çalışma alanı ve release profili (opt-level = "s", thin LTO)
+├── package.json                # npm workspaces ve ortak ön uç bağımlılıkları
+├── crates/
+│   ├── veltro-core/            # Yapılandırma, son dosyalar, atomik dosya yazımı ve çökme kurtarma
+│   ├── veltro-ooxml/           # .docx, .xlsx, .pptx okuma/yazma ve ortak ara gösterim modeli
+│   ├── veltro-formula/         # Elektronik tablo motoru, 77 İngilizce Excel fonksiyonu ve CSV I/O
+│   └── veltro-pdf/             # Saf Rust Unicode TrueType PDF dışa aktarım motoru
+├── packages/
+│   └── ui/                     # @veltro/ui — ortak Ribbon, FileBackstage, tema, kısayol ve diyaloglar
+├── apps/
+│   ├── write/                  # @veltro/write — kelime işlemci (React + Tauri v2)
+│   ├── grid/                   # @veltro/grid — elektronik tablo uygulaması (React + Tauri v2)
+│   └── deck/                   # @veltro/deck — sunum düzenleyici (React + Tauri v2)
+└── scripts/
+    ├── generate-icons.mjs      # Uygulama simgelerini (.png, .ico) üreten Node.js betiği
+    └── package-windows.ps1     # Taşınabilir .exe ve NSIS kurulum paketlerini derleyen PowerShell betiği
+```
+
+### Crate ve Paket Sorumlulukları
+
+- `veltro-core`: `directories` ile platform dizin çözümleme (`settings.json`, `recent_files.json`), geçici dosya üzerinden atomik yazım (`AtomicWriter`) ve belge bazlı çökme kurtarma anlık görüntüleri (`RecoveryManager`).
+- `veltro-ooxml`: `zip` ve `quick-xml` kullanarak `.docx`, `.xlsx` ve `.pptx` arşivlerini okuyan/yazan ortak ara gösterim (`WordDocument`, `Workbook`, `Presentation`) katmanı.
+- `veltro-formula`: Sözcük çözümleyici (`lexer`), AST ayrıştırıcı (`parser`), bağımlılık grafiği (`DependencyGraph`), topolojik yeniden hesaplama, aralık sıralama/filtreleme ve RFC-4180 CSV ayrıştırıcı/yazıcı.
+- `veltro-pdf`: `pdf-writer` ve `ttf-parser` ile sıfırdan PDF üreten ve sistemdeki TrueType yazı tiplerini (`Segoe UI`, `Arial`, `Calibri`, yedek olarak `DejaVu Sans`) `Type0`/`CIDFontType2` olarak gömen motor.
+- `@veltro/ui`: Üç uygulama arasında paylaşılan şerit menü (`Ribbon`), dosya görünümü (`FileBackstage`), kurtarma çubuğu (`RecoveryBanner`), bul/değiştir, renk/yazı tipi seçicileri, açık/koyu tema ve klavye kısayol yöneticisi (`useShortcuts`).
+
+## Teknik Özellikler
+
+### Ortak Altyapı
+
+- **OOXML Okuma ve Yazma**: `.docx`, `.xlsx` ve `.pptx` dosyaları harici bir çalışma zamanı veya ofis kurulumu gerektirmeden doğrudan Rust tarafında işlenir.
+- **Unicode Türkçe PDF Motoru**: Gömülü TrueType yazı tipi desteğiyle Türkçe karakterler (`ç`, `ğ`, `ı`, `İ`, `ö`, `ş`, `ü`) belgelerde, tablolarda ve slaytlarda kayıpsız dışa aktarılır.
+- **Çökme Kurtarma**: Varsayılan 30 saniye aralıklı otomatik kurtarma kaydı tutar; uygulama açılışında kaydedilmemiş oturumlar için kurtarma seçeneği sunar.
+- **Windows Dosya İlişkilendirmeleri**: NSIS kurulum paketleri `.docx` (Veltro Write), `.xlsx`/`.csv` (Veltro Grid) ve `.pptx` (Veltro Deck) uzantılarını kaydeder; çift tıklamayla gönderilen dosya yolu başlangıçta otomatik yüklenir.
+
+### Veltro Write
+
+- TipTap v3 tabanlı zengin metin düzenleme: başlık düzeyleri, kalın/italik/altı çizili/üstü çizili biçimlendirme, metin ve vurgu rengi, yazı tipi ve punto seçimi, hizalama, madde işaretli ve numaralı listeler, tablo ve görsel ekleme.
+- Sayfa ve yazdırma denetimi: A4 ve Letter sayfa boyutları, dikey/yatay yönlendirme, kenar boşluğu önayarları (Normal 25,4 mm, Dar 12,7 mm, Geniş 38,1 mm), üstbilgi/altbilgi, sayfa numaralandırma, cetvel, yakınlaştırma ve bul/değiştir.
+
+### Veltro Grid
+
+- Sanallaştırılmış HTML5 Canvas tablo görünümü: Excel uyumlu `1.048.576` satır ve `16.384` sütun (`A1`–`XFD1048576`) adresi, bölme dondurma, hücre birleştirme, satır yüksekliği ve sütun genişliği ayarlama.
+- 77 İngilizce Excel fonksiyonu: Matematik/İstatistik (27), Mantıksal (14), Arama/Başvuru (9), Metin (18) ve Tarih/Saat (9) kategorilerinde tam formül değerlendirme ve bağımlılık grafiği tabanlı yeniden hesaplama.
+- Çoklu sayfa yönetimi, aralık sıralama ve sütun değerine göre filtreleme, çubuk (`Bar`), çizgi (`Line`) ve pasta (`Pie`) grafik katmanları, UTF-8 BOM destekli CSV içe/dışa aktarma ve durum çubuğunda seçim istatistikleri.
+
+### Veltro Deck
+
+- 16:9 ve 4:3 slayt en-boy oranları; 5 hazır düzen (`Title`, `TitleAndContent`, `TwoColumn`, `SectionHeader`, `Blank`).
+- Metin kutusu, şekil (`Rect`, `RoundedRect`, `Ellipse`, `Triangle`, `Arrow`, `Line`), görsel ve tablo öğeleri üzerinde konumlandırma, boyutlandırma ve katman düzenleme.
+- Slayt geçişleri (`None`, `Fade`, `Slide`), konuşmacı notları ve tam ekran sunum modu (`F5` / `Shift+F5`).
+
+## Gereksinimler
+
+- **İşletim Sistemi**: Windows 10 veya Windows 11 (Microsoft Edge WebView2 Çalışma Zamanı dahil)
+- **Rust**: `stable` araç zinciri ve `x86_64-pc-windows-msvc` hedefi
+- **Node.js ve npm**: Node.js 20+ ve npm
+- **Paketleme (İsteğe Bağlı)**: NSIS kurulum oluşturucusu (`scripts/package-windows.ps1` için Tauri bundler tarafından kullanılır)
+
+## Geliştirme ve Test Komutları
+
+Bağımlılıkları yükleme:
+
+```powershell
+npm install
+```
+
+Rust testlerini ve statik denetimi çalıştırma:
+
+```powershell
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+TypeScript tip denetimi:
+
+```powershell
+npm run typecheck
+```
+
+Ön uç geliştirme sunucusunu başlatma:
+
+```powershell
+npm run dev -w @veltro/write
+npm run dev -w @veltro/grid
+npm run dev -w @veltro/deck
+```
+
+Tauri masaüstü penceresiyle geliştirme modunda başlatma:
+
+```powershell
+npm run tauri -w @veltro/write -- dev
+npm run tauri -w @veltro/grid -- dev
+npm run tauri -w @veltro/deck -- dev
+```
+
+Windows taşınabilir `.exe` ve NSIS kurulum dosyalarını derleme:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/package-windows.ps1
+```
+
+Betik; `@veltro/ui` paketini ve üç Tauri uygulamasını release profilinde derler, çıktıları `dist/portable/` ve `dist/installers/` dizinlerine kopyalar ve her dosyanın 25 MB sınırının altında olduğunu doğrular.
+
+## Derleme Çıktı Boyutları
+
+`scripts/package-windows.ps1` ile ölçülen release derleme çıktıları (`opt-level = "s"`, `lto = "thin"`, `strip = true`, `panic = "abort"`):
+
+| Tür | Dosya | Boyut (MB) | Boyut (Bayt) |
+| --- | --- | --- | --- |
+| Taşınabilir `.exe` | `dist/portable/veltro-write.exe` | 4,81 MB | 5.042.688 |
+| Taşınabilir `.exe` | `dist/portable/veltro-grid.exe` | 5,05 MB | 5.299.712 |
+| Taşınabilir `.exe` | `dist/portable/veltro-deck.exe` | 4,70 MB | 4.925.952 |
+| NSIS Kurulum | `dist/installers/Veltro-Write-Setup.exe` | 1,67 MB | 1.746.460 |
+| NSIS Kurulum | `dist/installers/Veltro-Grid-Setup.exe` | 1,66 MB | 1.738.924 |
+| NSIS Kurulum | `dist/installers/Veltro-Deck-Setup.exe` | 1,54 MB | 1.617.460 |
+
+## Temel Klavye Kısayolları
+
+### Ortak Kısayollar
+
+| Kısayol | İşlev |
+| --- | --- |
+| `Ctrl+N` | Yeni belge / çalışma kitabı / sunum |
+| `Ctrl+O` | Dosya aç |
+| `Ctrl+S` | Kaydet |
+| `Ctrl+Shift+S` | Farklı kaydet (Write, Grid) |
+| `Ctrl+Z` / `Ctrl+Y` | Geri al / Yinele |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Kopyala / Kes / Yapıştır |
+| `Ctrl+B` / `Ctrl+I` / `Ctrl+U` | Kalın / İtalik / Altı çizili |
+| `Ctrl+P` | Yazdır (Write, Grid) |
+| `Ctrl+F1` | Şerit menüyü daralt / genişlet |
+
+### Uygulamaya Özgü Kısayollar
+
+| Uygulama | Kısayol | İşlev |
+| --- | --- | --- |
+| **Veltro Write** | `Ctrl+F` | Belgede bul |
+| **Veltro Write** | `Ctrl+H` | Bul ve değiştir |
+| **Veltro Grid** | `F2` | Aktif hücreyi düzenleme moduna al |
+| **Veltro Grid** | `Enter` / `Tab` / Ok Tuşları | Hücreler arası gezinme (`Shift` ile seçimi genişletme) |
+| **Veltro Grid** | `Home` / `Ctrl+Home` | Satır başına veya `A1` hücresine git |
+| **Veltro Grid** | `PageUp` / `PageDown` | 20 satır yukarı / aşağı kaydır |
+| **Veltro Grid** | `Delete` / `Backspace` | Seçili hücre içeriğini temizle |
+| **Veltro Deck** | `F5` / `Shift+F5` | Sunumu baştan / aktif slayttan başlat |
+| **Veltro Deck** | `Ctrl+D` | Seçili öğeyi çoğalt |
+| **Veltro Deck** | `Delete` / `Backspace` | Seçili öğeyi sil |
+| **Veltro Deck** | Ok Tuşları / `Shift` + Ok Tuşları | Seçili öğeyi 2 px / 12 px kaydır |
+| **Veltro Deck** (Sunum) | `Space`, `Enter`, `PageDown`, `ArrowRight`/`Down` | Sonraki slayt |
+| **Veltro Deck** (Sunum) | `Backspace`, `PageUp`, `ArrowLeft`/`Up` | Önceki slayt |
+| **Veltro Deck** (Sunum) | `Esc` | Sunum modundan çık |
