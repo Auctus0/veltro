@@ -9,13 +9,16 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
-    }
+    },
+    "./styles": "./src/styles/ui.css",
+    "./tokens": "./src/styles/tokens.css"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "build": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
+    "lucide-react": "^0.475",
     "react": "^19",
     "react-dom": "^19"
   }

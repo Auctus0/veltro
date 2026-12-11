@@ -1,0 +1,301 @@
+import { useEffect, type ReactNode } from "react";
+import {
+  ArrowLeft,
+  FileDown,
+  FilePlus,
+  FolderOpen,
+  Printer,
+  Save,
+  SaveAll,
+  Trash2,
+  FileText,
+} from "lucide-react";
+import type { BackstageAction, RecentFileItem, ThemeMode } from "../types.ts";
+
+export interface FileBackstageProps {
+  open: boolean;
+  onClose: () => void;
+  appName?: string;
+  documentTitle?: string;
+  documentPath?: string;
+  newLabel?: string;
+  onNew?: () => void;
+  onOpen?: () => void;
+  onSave?: () => void;
+  saveDisabled?: boolean;
+  onSaveAs?: () => void;
+  onExportPdf?: () => void;
+  onPrint?: () => void;
+  extraActions?: BackstageAction[];
+  extraSlot?: ReactNode;
+  recentFiles?: RecentFileItem[];
+  onOpenRecent?: (item: RecentFileItem) => void;
+  onRemoveRecent?: (path: string) => void;
+  theme: ThemeMode;
+  onThemeChange: (theme: ThemeMode) => void;
+  documentStats?: Array<{ label: string; value: string }>;
+}
+
+export function FileBackstage({
+  open,
+  onClose,
+  appName = "Veltro Office",
+  documentTitle,
+  documentPath,
+  newLabel = "Yeni Belge",
+  onNew,
+  onOpen,
+  onSave,
+  saveDisabled = false,
+  onSaveAs,
+  onExportPdf,
+  onPrint,
+  extraActions,
+  extraSlot,
+  recentFiles = [],
+  onOpenRecent,
+  onRemoveRecent,
+  theme,
+  onThemeChange,
+  documentStats,
+}: FileBackstageProps) {
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const invokeAndClose = (fn?: () => void) => {
+    if (!fn) return;
+    onClose();
+    fn();
+  };
+
+  return (
+    <div className="veltro-backstage" role="dialog" aria-modal="true" aria-label="Dosya Menüsü">
+      <nav className="veltro-backstage-nav" aria-label="Dosya İşlemleri">
+        <button type="button" className="veltro-backstage-back" onClick={onClose}>
+          <span className="veltro-backstage-back-left">
+            <ArrowLeft size={15} strokeWidth={1.5} />
+            <span>Geri Dön</span>
+          </span>
+          <span className="veltro-backstage-kbd">Esc</span>
+        </button>
+
+        {onNew ? (
+          <button
+            type="button"
+            className="veltro-backstage-nav-btn"
+            onClick={() => invokeAndClose(onNew)}
+          >
+            <FilePlus size={15} strokeWidth={1.5} />
+            <span>{newLabel}</span>
+          </button>
+        ) : null}
+
+        {onOpen ? (
+          <button
+            type="button"
+            className="veltro-backstage-nav-btn"
+            onClick={() => invokeAndClose(onOpen)}
+          >
+            <FolderOpen size={15} strokeWidth={1.5} />
+            <span>Aç</span>
+          </button>
+        ) : null}
+
+        <div className="veltro-backstage-nav-divider" />
+
+        {onSave ? (
+          <button
+            type="button"
+            className="veltro-backstage-nav-btn"
+            disabled={saveDisabled}
+            onClick={() => invokeAndClose(onSave)}
+          >
+            <Save size={15} strokeWidth={1.5} />
+            <span>Kaydet</span>
+          </button>
+        ) : null}
+
+        {onSaveAs ? (
+          <button
+            type="button"
+            className="veltro-backstage-nav-btn"
+            onClick={() => invokeAndClose(onSaveAs)}
+          >
+            <SaveAll size={15} strokeWidth={1.5} />
+            <span>Farklı Kaydet</span>
+          </button>
+        ) : null}
+
+        {onExportPdf ? (
+          <button
+            type="button"
+            className="veltro-backstage-nav-btn"
+            onClick={() => invokeAndClose(onExportPdf)}
+          >
+            <FileDown size={15} strokeWidth={1.5} />
+            <span>PDF Olarak Dışa Aktar</span>
+          </button>
+        ) : null}
+
+        {onPrint ? (
+          <button
+            type="button"
+            className="veltro-backstage-nav-btn"
+            onClick={() => invokeAndClose(onPrint)}
+          >
+            <Printer size={15} strokeWidth={1.5} />
+            <span>Yazdır</span>
+          </button>
+        ) : null}
+
+        {extraActions && extraActions.length > 0 ? (
+          <>
+            <div className="veltro-backstage-nav-divider" />
+            {extraActions.map((action) => (
+              <button
+                key={action.id}
+                type="button"
+                className="veltro-backstage-nav-btn"
+                disabled={action.disabled}
+                onClick={() => invokeAndClose(action.onClick)}
+              >
+                {action.icon}
+                <span>{action.label}</span>
+              </button>
+            ))}
+          </>
+        ) : null}
+
+        {extraSlot ? (
+          <>
+            <div className="veltro-backstage-nav-divider" />
+            {extraSlot}
+          </>
+        ) : null}
+      </nav>
+
+      <div className="veltro-backstage-content">
+        <div className="veltro-backstage-header">
+          <h1 className="veltro-backstage-title">{appName}</h1>
+          {documentTitle ? (
+            <span className="veltro-backstage-subtitle">Etkin Dosya: {documentTitle}</span>
+          ) : null}
+        </div>
+
+        <div className="veltro-backstage-grid">
+          <section className="veltro-backstage-card" aria-label="Son Kullanılan Dosyalar">
+            <h2 className="veltro-backstage-section-title">Son Kullanılan Dosyalar</h2>
+            {recentFiles.length === 0 ? (
+              <div className="veltro-empty-state">Henüz son kullanılan dosya yok.</div>
+            ) : (
+              <div className="veltro-recent-list">
+                {recentFiles.map((item) => (
+                  <div key={item.path} className="veltro-recent-item">
+                    <button
+                      type="button"
+                      className="veltro-recent-open-btn"
+                      onClick={() => {
+                        onClose();
+                        onOpenRecent?.(item);
+                      }}
+                    >
+                      <span className="veltro-recent-icon" aria-hidden="true">
+                        <FileText size={15} strokeWidth={1.5} />
+                      </span>
+                      <span className="veltro-recent-meta">
+                        <span className="veltro-recent-name">{item.name}</span>
+                        <span className="veltro-recent-path">
+                          {item.lastOpened ? `${item.path} • ${item.lastOpened}` : item.path}
+                        </span>
+                      </span>
+                    </button>
+                    {onRemoveRecent ? (
+                      <button
+                        type="button"
+                        className="veltro-recent-remove-btn"
+                        onClick={() => onRemoveRecent(item.path)}
+                        title="Listeden Kaldır"
+                        aria-label={`${item.name} dosyasını listeden kaldır`}
+                      >
+                        <Trash2 size={14} strokeWidth={1.5} />
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <section className="veltro-backstage-card" aria-label="Görünüm Teması">
+              <h2 className="veltro-backstage-section-title">Görünüm Teması</h2>
+              <div className="veltro-theme-cards">
+                <button
+                  type="button"
+                  className={`veltro-theme-card${theme === "light" ? " is-selected" : ""}`}
+                  onClick={() => onThemeChange("light")}
+                  aria-pressed={theme === "light"}
+                >
+                  <div className="veltro-theme-preview veltro-theme-preview--light">
+                    <div className="veltro-theme-preview-bar" />
+                  </div>
+                  <span>Açık</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`veltro-theme-card${theme === "dark" ? " is-selected" : ""}`}
+                  onClick={() => onThemeChange("dark")}
+                  aria-pressed={theme === "dark"}
+                >
+                  <div className="veltro-theme-preview veltro-theme-preview--dark">
+                    <div className="veltro-theme-preview-bar" />
+                  </div>
+                  <span>Koyu</span>
+                </button>
+              </div>
+            </section>
+
+            {documentTitle || documentPath || (documentStats && documentStats.length > 0) ? (
+              <section className="veltro-backstage-card" aria-label="Dosya Bilgileri">
+                <h2 className="veltro-backstage-section-title">Dosya Bilgileri</h2>
+                <div className="veltro-doc-info-list">
+                  {documentTitle ? (
+                    <div className="veltro-doc-info-row">
+                      <span className="veltro-doc-info-label">Ad</span>
+                      <span className="veltro-doc-info-value">{documentTitle}</span>
+                    </div>
+                  ) : null}
+                  {documentPath ? (
+                    <div className="veltro-doc-info-row">
+                      <span className="veltro-doc-info-label">Konum</span>
+                      <span className="veltro-doc-info-value">{documentPath}</span>
+                    </div>
+                  ) : null}
+                  {documentStats?.map((stat) => (
+                    <div key={stat.label} className="veltro-doc-info-row">
+                      <span className="veltro-doc-info-label">{stat.label}</span>
+                      <span className="veltro-doc-info-value">{stat.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

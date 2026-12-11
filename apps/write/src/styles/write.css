@@ -1,0 +1,595 @@
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Ribbon helper layout */
+.write-ribbon-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.write-ribbon-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.write-ribbon-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.write-color-btn-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+.write-color-bar {
+  width: 14px;
+  height: 3px;
+  border-radius: 1px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.write-zoom-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--veltro-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+/* Table dimension grid picker */
+.write-table-picker {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.write-table-picker-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--veltro-text);
+  text-align: center;
+}
+
+.write-table-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 18px);
+  gap: 3px;
+}
+
+.write-table-picker-cell {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--veltro-border-strong);
+  border-radius: 2px;
+  background-color: var(--veltro-surface);
+  cursor: pointer;
+}
+
+.write-table-picker-cell.is-selected {
+  background-color: var(--veltro-accent-soft);
+  border-color: var(--veltro-accent);
+}
+
+/* Canvas & Rulers */
+.write-canvas-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background-color: var(--veltro-canvas-bg);
+  padding: 20px 28px 40px 20px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.write-canvas-stage {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.write-top-ruler-row {
+  display: flex;
+  align-items: flex-end;
+  margin-bottom: 6px;
+}
+
+.write-ruler-corner {
+  width: 24px;
+  height: 22px;
+  margin-right: 6px;
+  border: 1px solid var(--veltro-border);
+  border-radius: var(--veltro-radius-xs);
+  background-color: var(--veltro-surface);
+  flex-shrink: 0;
+}
+
+.write-page-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.write-ruler {
+  position: relative;
+  background-color: var(--veltro-surface);
+  border: 1px solid var(--veltro-border);
+  border-radius: var(--veltro-radius-xs);
+  overflow: hidden;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.write-ruler--horizontal {
+  height: 22px;
+}
+
+.write-ruler--vertical {
+  width: 24px;
+  margin-right: 6px;
+}
+
+.write-ruler-margin {
+  position: absolute;
+  background-color: var(--veltro-hover);
+}
+
+.write-ruler-margin--left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.write-ruler-margin--right {
+  top: 0;
+  bottom: 0;
+  right: 0;
+}
+
+.write-ruler-margin--top {
+  left: 0;
+  right: 0;
+  top: 0;
+}
+
+.write-ruler-margin--bottom {
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.write-ruler--horizontal .write-ruler-tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 4px;
+  background-color: var(--veltro-text-muted);
+  opacity: 0.55;
+}
+
+.write-ruler--horizontal .write-ruler-tick.is-half {
+  height: 7px;
+}
+
+.write-ruler--horizontal .write-ruler-tick.is-cm {
+  height: 11px;
+  opacity: 0.85;
+}
+
+.write-ruler--vertical .write-ruler-tick {
+  position: absolute;
+  right: 0;
+  height: 1px;
+  width: 4px;
+  background-color: var(--veltro-text-muted);
+  opacity: 0.55;
+}
+
+.write-ruler--vertical .write-ruler-tick.is-half {
+  width: 7px;
+}
+
+.write-ruler--vertical .write-ruler-tick.is-cm {
+  width: 11px;
+  opacity: 0.85;
+}
+
+.write-ruler-label {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--veltro-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.write-ruler--horizontal .write-ruler-label {
+  top: -8px;
+  left: 3px;
+}
+
+.write-ruler--vertical .write-ruler-label {
+  left: -17px;
+  top: 2px;
+}
+
+.write-ruler-marker {
+  position: absolute;
+  background-color: var(--veltro-accent);
+  opacity: 0.75;
+}
+
+.write-ruler--horizontal .write-ruler-marker {
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.write-ruler--vertical .write-ruler-marker {
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+/* Paper Sheet */
+.write-sheet-scale-frame {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.write-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  color: #242424;
+  border: 1px solid var(--veltro-border-strong);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  border-radius: 0;
+}
+
+[data-theme="dark"] .write-sheet {
+  border-color: var(--veltro-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.write-sheet-header,
+.write-sheet-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.write-sheet-header {
+  padding-top: 10px;
+  padding-bottom: 6px;
+}
+
+.write-sheet-footer {
+  padding-top: 6px;
+  padding-bottom: 10px;
+}
+
+.write-hf-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px dashed transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #605e5c;
+  font-size: 10.5px;
+  padding: 3px 6px;
+  transition: border-color 100ms ease, background-color 100ms ease;
+}
+
+.write-hf-input::placeholder {
+  color: transparent;
+}
+
+.write-hf-input:hover::placeholder,
+.write-hf-input:focus::placeholder {
+  color: #8a8886;
+}
+
+.write-hf-input:hover,
+.write-hf-input:focus {
+  border-color: #c8c6c4;
+  background-color: #faf9f8;
+  outline: none;
+  color: #242424;
+}
+
+.write-page-number-badge {
+  font-size: 10.5px;
+  color: #605e5c;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.write-sheet-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  cursor: text;
+}
+
+.write-tiptap-root {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.write-tiptap-root .ProseMirror {
+  flex: 1 1 auto;
+  outline: none;
+  font-family: "Segoe UI", Calibri, Arial, sans-serif;
+  font-size: 11pt;
+  line-height: 1.15;
+  color: #242424;
+  word-wrap: break-word;
+}
+
+.write-tiptap-root .ProseMirror > *:first-child {
+  margin-top: 0;
+}
+
+.write-tiptap-root .ProseMirror p {
+  margin: 0 0 6pt 0;
+}
+
+.write-tiptap-root .ProseMirror h1 {
+  font-size: 20pt;
+  font-weight: 700;
+  margin: 12pt 0 6pt 0;
+}
+
+.write-tiptap-root .ProseMirror h2 {
+  font-size: 16pt;
+  font-weight: 700;
+  margin: 10pt 0 5pt 0;
+}
+
+.write-tiptap-root .ProseMirror h3 {
+  font-size: 13pt;
+  font-weight: 600;
+  margin: 8pt 0 4pt 0;
+}
+
+.write-tiptap-root .ProseMirror h4,
+.write-tiptap-root .ProseMirror h5,
+.write-tiptap-root .ProseMirror h6 {
+  font-size: 11.5pt;
+  font-weight: 600;
+  margin: 6pt 0 4pt 0;
+}
+
+.write-tiptap-root .ProseMirror ul,
+.write-tiptap-root .ProseMirror ol {
+  padding-left: 22pt;
+  margin: 4pt 0 8pt 0;
+}
+
+.write-tiptap-root .ProseMirror li p {
+  margin: 0 0 3pt 0;
+}
+
+/* Tables inside editor */
+.write-tiptap-root .ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 8pt 0;
+  table-layout: fixed;
+}
+
+.write-tiptap-root .ProseMirror th,
+.write-tiptap-root .ProseMirror td {
+  border: 1px solid #c8c6c4;
+  padding: 5px 8px;
+  vertical-align: top;
+  position: relative;
+  min-width: 40px;
+}
+
+.write-tiptap-root .ProseMirror th {
+  background-color: #f3f2f1;
+  font-weight: 600;
+}
+
+.write-tiptap-root .ProseMirror .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 90, 189, 0.14);
+  pointer-events: none;
+}
+
+/* Images & Corner Resize Handles */
+.write-tiptap-root .ProseMirror [data-resize-container] {
+  margin: 6pt 0;
+  max-width: 100%;
+}
+
+.write-tiptap-root .ProseMirror [data-resize-wrapper] {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.write-tiptap-root .ProseMirror [data-resize-wrapper] img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+
+.write-tiptap-root .ProseMirror [data-resize-handle] {
+  width: 8px;
+  height: 8px;
+  background-color: #185abd;
+  border: 1px solid #ffffff;
+  border-radius: 1px;
+  opacity: 0;
+  transition: opacity 100ms ease;
+  z-index: 5;
+}
+
+.write-tiptap-root .ProseMirror [data-resize-handle="top-left"] {
+  transform: translate(-50%, -50%);
+  cursor: nwse-resize;
+}
+
+.write-tiptap-root .ProseMirror [data-resize-handle="top-right"] {
+  transform: translate(50%, -50%);
+  cursor: nesw-resize;
+}
+
+.write-tiptap-root .ProseMirror [data-resize-handle="bottom-left"] {
+  transform: translate(-50%, 50%);
+  cursor: nesw-resize;
+}
+
+.write-tiptap-root .ProseMirror [data-resize-handle="bottom-right"] {
+  transform: translate(50%, 50%);
+  cursor: nwse-resize;
+}
+
+.write-tiptap-root .ProseMirror .ProseMirror-selectednode [data-resize-handle],
+.write-tiptap-root .ProseMirror [data-resize-wrapper]:hover [data-resize-handle],
+.write-tiptap-root .ProseMirror [data-resize-container][data-resize-state="true"] [data-resize-handle] {
+  opacity: 1;
+}
+
+.write-tiptap-root .ProseMirror .ProseMirror-selectednode img {
+  outline: 2px solid #185abd;
+  outline-offset: 1px;
+}
+
+/* Page Break */
+.write-tiptap-root .ProseMirror .veltro-page-break {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 14pt 0;
+  border-top: 1px dashed #a19f9d;
+  user-select: none;
+}
+
+.write-tiptap-root .ProseMirror .veltro-page-break-label {
+  position: relative;
+  top: -8px;
+  background-color: #ffffff;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #605e5c;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.write-tiptap-root .ProseMirror .veltro-page-break.ProseMirror-selectednode {
+  border-top-color: #185abd;
+}
+
+/* Search matches */
+.write-tiptap-root .ProseMirror .veltro-search-match {
+  background-color: #fff1a8;
+  color: #242424;
+  border-radius: 1px;
+}
+
+.write-tiptap-root .ProseMirror .veltro-search-match.is-current {
+  background-color: #c43e1c;
+  color: #ffffff;
+}
+
+/* Modals */
+.write-modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.write-hf-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.write-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--veltro-text-secondary);
+}
+
+/* Print Styles */
+@media print {
+  .veltro-titlebar,
+  .veltro-ribbon,
+  .veltro-recovery-banner,
+  .veltro-statusbar,
+  .veltro-backstage,
+  .veltro-find-dialog,
+  .veltro-toast-container,
+  .write-top-ruler-row,
+  .write-ruler {
+    display: none !important;
+  }
+
+  .veltro-shell,
+  .veltro-workspace,
+  .write-canvas-viewport,
+  .write-canvas-stage,
+  .write-page-row,
+  .write-sheet-scale-frame {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .write-sheet {
+    transform: none !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .write-hf-input:placeholder-shown {
+    visibility: hidden;
+  }
+
+  .veltro-page-break {
+    page-break-after: always;
+    break-after: page;
+    border-top: none !important;
+    margin: 0 !important;
+  }
+
+  .veltro-page-break-label {
+    display: none !important;
+  }
+}

@@ -3,9 +3,9 @@ import path from "node:path";
 import zlib from "node:zlib";
 
 const APPS = [
-  { name: "write", hex: "#2563EB" },
-  { name: "grid", hex: "#059669" },
-  { name: "deck", hex: "#EA580C" },
+  { name: "write", hex: "#185ABD" },
+  { name: "grid", hex: "#107C41" },
+  { name: "deck", hex: "#C43E1C" },
 ];
 
 function parseHex(hex) {

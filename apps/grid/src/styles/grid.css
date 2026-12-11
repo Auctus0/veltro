@@ -1,0 +1,630 @@
+/* Veltro Grid — Corporate Enterprise Stylesheet */
+
+:root,
+[data-theme="light"] {
+  --veltro-bg: #f3f2f1;
+  --veltro-surface: #ffffff;
+  --veltro-surface-alt: #faf9f8;
+  --veltro-surface-elevated: #ffffff;
+  --veltro-ribbon-bg: #ffffff;
+  --veltro-titlebar-bg: #f3f2f1;
+  --veltro-statusbar-bg: #f3f2f1;
+  --veltro-canvas-bg: #f3f2f1;
+
+  --veltro-border: #e1dfdd;
+  --veltro-border-strong: #c8c6c4;
+  --veltro-border-subtle: #edebe9;
+
+  --veltro-text: #242424;
+  --veltro-text-secondary: #484644;
+  --veltro-text-muted: #605e5c;
+  --veltro-text-disabled: #a19f9d;
+
+  --veltro-accent: #107c41;
+  --veltro-accent-hover: #0e6c38;
+  --veltro-accent-pressed: #0b5a2e;
+  --veltro-accent-soft: rgba(16, 124, 65, 0.1);
+  --veltro-focus-ring: rgba(16, 124, 65, 0.35);
+
+  --veltro-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --veltro-shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.06);
+  --veltro-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="dark"] {
+  --veltro-bg: #1f1f1f;
+  --veltro-surface: #292929;
+  --veltro-surface-alt: #242424;
+  --veltro-surface-elevated: #2e2e2e;
+  --veltro-ribbon-bg: #292929;
+  --veltro-titlebar-bg: #1b1b1b;
+  --veltro-statusbar-bg: #1f1f1f;
+  --veltro-canvas-bg: #1b1b1b;
+
+  --veltro-border: #3a3a3a;
+  --veltro-border-strong: #4d4d4d;
+  --veltro-border-subtle: #323232;
+
+  --veltro-text: #f3f2f1;
+  --veltro-text-secondary: #d2d0ce;
+  --veltro-text-muted: #b3b3b3;
+  --veltro-text-disabled: #797775;
+
+  --veltro-accent: #107c41;
+  --veltro-accent-hover: #14934d;
+  --veltro-accent-pressed: #0d6836;
+  --veltro-accent-soft: rgba(16, 124, 65, 0.22);
+  --veltro-focus-ring: rgba(16, 124, 65, 0.45);
+}
+
+/* Override workspace layout inside AppShell so Grid fills edge-to-edge */
+.veltro-grid-shell .veltro-workspace {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--veltro-surface);
+}
+
+/* Ribbon compact helpers */
+.veltro-grid-ribbon-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.veltro-grid-ribbon-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Formula Bar */
+.veltro-formula-bar {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px;
+  gap: 6px;
+  background: var(--veltro-surface);
+  border-bottom: 1px solid var(--veltro-border);
+  flex-shrink: 0;
+}
+
+.veltro-name-box {
+  width: 78px;
+  height: 22px;
+  padding: 0 6px;
+  font-family: var(--veltro-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--veltro-text);
+  background: var(--veltro-surface-alt);
+  border: 1px solid var(--veltro-border);
+  border-radius: 3px;
+  text-align: center;
+  outline: none;
+}
+
+.veltro-name-box:focus {
+  border-color: var(--veltro-accent);
+  background: var(--veltro-surface);
+}
+
+.veltro-fx-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 22px;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--veltro-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.veltro-fx-badge:hover {
+  background: var(--veltro-hover);
+  color: var(--veltro-accent);
+  border-color: var(--veltro-border);
+}
+
+.veltro-formula-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--veltro-border);
+}
+
+.veltro-formula-input {
+  flex: 1;
+  height: 22px;
+  padding: 0 8px;
+  font-family: var(--veltro-font-mono);
+  font-size: 12.5px;
+  color: var(--veltro-text);
+  background: var(--veltro-surface);
+  border: 1px solid transparent;
+  border-radius: 3px;
+  outline: none;
+}
+
+.veltro-formula-input:focus {
+  border-color: var(--veltro-accent);
+}
+
+/* Main Grid Container */
+.veltro-grid-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.veltro-grid-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+  outline: none;
+  background: var(--veltro-surface);
+}
+
+.veltro-grid-spacer {
+  position: relative;
+}
+
+.veltro-grid-sticky {
+  position: sticky;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.veltro-grid-canvas {
+  display: block;
+  user-select: none;
+}
+
+.veltro-grid-inline-editor {
+  position: absolute;
+  z-index: 20;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border: 2px solid var(--veltro-accent);
+  background: var(--veltro-surface);
+  color: var(--veltro-text);
+  font-family: Calibri, "Segoe UI", sans-serif;
+  font-size: 13px;
+  outline: none;
+  box-shadow: var(--veltro-shadow-sm);
+}
+
+.veltro-resize-guide {
+  position: absolute;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.veltro-resize-guide--col {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1.5px dashed var(--veltro-accent);
+}
+
+.veltro-resize-guide--row {
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1.5px dashed var(--veltro-accent);
+}
+
+.veltro-resize-tooltip {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  background: var(--veltro-surface-elevated);
+  color: var(--veltro-text);
+  border: 1px solid var(--veltro-border-strong);
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* Floating Chart Overlay */
+.veltro-grid-charts-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.veltro-chart-card {
+  position: absolute;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--veltro-surface);
+  border: 1px solid var(--veltro-border-strong);
+  border-radius: 4px;
+  box-shadow: var(--veltro-shadow-md);
+  overflow: hidden;
+}
+
+.veltro-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--veltro-surface-alt);
+  border-bottom: 1px solid var(--veltro-border);
+  cursor: move;
+  user-select: none;
+}
+
+.veltro-chart-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--veltro-text-muted);
+}
+
+.veltro-chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--veltro-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.veltro-chart-range {
+  font-size: 11px;
+  font-family: var(--veltro-font-mono);
+  color: var(--veltro-text-muted);
+}
+
+.veltro-chart-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.veltro-chart-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  color: var(--veltro-text-muted);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.veltro-chart-icon-btn:hover {
+  background: var(--veltro-hover);
+  color: var(--veltro-text);
+}
+
+.veltro-chart-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  overflow: hidden;
+}
+
+.veltro-chart-empty {
+  font-size: 12px;
+  color: var(--veltro-text-muted);
+  text-align: center;
+  padding: 12px;
+}
+
+.veltro-chart-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, var(--veltro-border-strong) 50%);
+}
+
+/* Sheet Tabs Bar */
+.veltro-sheet-tabs {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  background: var(--veltro-bg);
+  border-top: 1px solid var(--veltro-border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.veltro-sheet-tabs-list {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+
+.veltro-sheet-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--veltro-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px 3px 0 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.veltro-sheet-tab:hover {
+  background: var(--veltro-hover);
+}
+
+.veltro-sheet-tab.is-active {
+  background: var(--veltro-surface);
+  color: var(--veltro-accent);
+  font-weight: 600;
+  border-color: var(--veltro-border);
+  border-bottom: 2px solid var(--veltro-accent);
+}
+
+.veltro-sheet-tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: none;
+  background: transparent;
+  color: var(--veltro-text-muted);
+  border-radius: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.veltro-sheet-tab-close:hover {
+  background: var(--veltro-active);
+  color: var(--veltro-text);
+}
+
+.veltro-sheet-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  margin-left: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--veltro-text-secondary);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.veltro-sheet-add-btn:hover {
+  background: var(--veltro-hover);
+  border-color: var(--veltro-border);
+}
+
+.veltro-sheet-rename-input {
+  width: 96px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 12px;
+  border: 1px solid var(--veltro-accent);
+  background: var(--veltro-surface);
+  color: var(--veltro-text);
+  border-radius: 3px;
+  outline: none;
+}
+
+/* StatusBar live stats */
+.veltro-grid-status-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--veltro-text-secondary);
+}
+
+.veltro-grid-status-stat strong {
+  color: var(--veltro-text);
+  font-weight: 600;
+}
+
+/* Filter Popover */
+.veltro-filter-popover {
+  position: fixed;
+  z-index: 60;
+  width: 240px;
+  background: var(--veltro-surface-elevated);
+  border: 1px solid var(--veltro-border-strong);
+  border-radius: 4px;
+  box-shadow: var(--veltro-shadow-md);
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 8px;
+}
+
+.veltro-filter-list {
+  max-height: 190px;
+  overflow-y: auto;
+  border: 1px solid var(--veltro-border);
+  border-radius: 3px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.veltro-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 3px 4px;
+  color: var(--veltro-text);
+  cursor: pointer;
+}
+
+.veltro-filter-item:hover {
+  background: var(--veltro-hover);
+}
+
+.veltro-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* Function Help Modal */
+.veltro-fn-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.veltro-fn-toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+.veltro-fn-search {
+  flex: 1;
+}
+
+.veltro-fn-list {
+  max-height: 380px;
+  overflow-y: auto;
+  border: 1px solid var(--veltro-border);
+  border-radius: 4px;
+}
+
+.veltro-fn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--veltro-border-subtle);
+}
+
+.veltro-fn-row:last-child {
+  border-bottom: none;
+}
+
+.veltro-fn-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.veltro-fn-name {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--veltro-accent);
+}
+
+.veltro-fn-cat {
+  font-size: 11px;
+  color: var(--veltro-text-muted);
+}
+
+.veltro-fn-syntax {
+  font-size: 11.5px;
+  color: var(--veltro-text-secondary);
+  margin-top: 2px;
+}
+
+.veltro-fn-desc {
+  font-size: 12px;
+  color: var(--veltro-text-muted);
+  margin-top: 2px;
+}
+
+/* Chart Form Modal */
+.veltro-form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.veltro-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--veltro-text-secondary);
+}
+
+/* Print Styles */
+.veltro-print-sheet {
+  display: none;
+}
+
+@media print {
+  .veltro-titlebar,
+  .veltro-ribbon,
+  .veltro-formula-bar,
+  .veltro-sheet-tabs,
+  .veltro-statusbar,
+  .veltro-recovery-banner,
+  .veltro-grid-main {
+    display: none !important;
+  }
+
+  .veltro-print-sheet {
+    display: block !important;
+    padding: 12mm;
+    color: #000000;
+    background: #ffffff;
+    font-family: Calibri, "Segoe UI", sans-serif;
+  }
+
+  .veltro-print-title {
+    font-size: 14pt;
+    font-weight: 700;
+    margin-bottom: 8pt;
+    color: #107c41;
+  }
+
+  .veltro-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.5pt;
+  }
+
+  .veltro-print-table th,
+  .veltro-print-table td {
+    border: 1px solid #d2d0ce;
+    padding: 4pt 6pt;
+    text-align: left;
+  }
+
+  .veltro-print-table th {
+    background: #f3f2f1;
+    font-weight: 600;
+  }
+}

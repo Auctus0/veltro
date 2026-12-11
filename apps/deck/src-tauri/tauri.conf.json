@@ -26,17 +26,32 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "Veltro Yazılım",
+    "copyright": "© 2026 Veltro Yazılım",
+    "shortDescription": "Veltro Deck — Kurumsal Sunum Düzenleyici",
+    "longDescription": "Veltro Office Paketi için yerel Windows sunum ve .pptx slayt düzenleyici.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Turkish", "English"],
+        "displayLanguageSelector": false,
+        "compression": "lzma",
+        "startMenuFolder": "Veltro Office",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    },
     "fileAssociations": [
       {
         "ext": ["pptx"],
-        "name": "PowerPoint Presentation",
-        "description": "Microsoft PowerPoint Presentation",
+        "name": "PowerPoint Sunumu",
+        "description": "Microsoft PowerPoint Sunumu (.pptx)",
         "role": "Editor",
         "mimeType": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
       }

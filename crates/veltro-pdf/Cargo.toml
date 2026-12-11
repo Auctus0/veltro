@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 veltro-core = { path = "../veltro-core" }
+veltro-ooxml = { path = "../veltro-ooxml" }
 thiserror.workspace = true
 anyhow.workspace = true
 pdf-writer.workspace = true

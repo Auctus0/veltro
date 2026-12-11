@@ -4101,6 +4101,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-opener",
+ "thiserror 2.0.21",
  "veltro-core",
  "veltro-ooxml",
  "veltro-pdf",
@@ -4110,6 +4111,7 @@ dependencies = [
 name = "veltro-formula"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -4126,6 +4128,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-opener",
+ "thiserror 2.0.21",
  "veltro-core",
  "veltro-formula",
  "veltro-ooxml",
@@ -4156,6 +4159,7 @@ dependencies = [
  "thiserror 2.0.21",
  "ttf-parser",
  "veltro-core",
+ "veltro-ooxml",
 ]
 
 [[package]]
@@ -4169,6 +4173,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-opener",
+ "thiserror 2.0.21",
  "veltro-core",
  "veltro-ooxml",
  "veltro-pdf",

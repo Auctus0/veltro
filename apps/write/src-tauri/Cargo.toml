@@ -20,3 +20,4 @@ tauri-plugin-fs.workspace = true
 tauri-plugin-opener.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true

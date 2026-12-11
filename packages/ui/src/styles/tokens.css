@@ -1,0 +1,134 @@
+/* ==========================================================================
+   Veltro Office Suite — Microsoft 365 / Fluent Enterprise Theme Tokens
+   Pure CSS Custom Properties (Light & Dark modes — Strictly Neutral)
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core Surfaces */
+  --veltro-bg: #f3f2f1;
+  --veltro-surface: #ffffff;
+  --veltro-surface-alt: #faf9f8;
+  --veltro-surface-elevated: #ffffff;
+  --veltro-ribbon-bg: #f3f2f1;
+  --veltro-titlebar-bg: #f3f2f1;
+  --veltro-statusbar-bg: #f3f2f1;
+  --veltro-canvas-bg: #eae9e8;
+
+  /* Borders */
+  --veltro-border: #e1dfdd;
+  --veltro-border-strong: #c8c6c4;
+  --veltro-border-subtle: #edebe9;
+
+  /* Typography */
+  --veltro-text: #242424;
+  --veltro-text-secondary: #424242;
+  --veltro-text-muted: #605e5c;
+  --veltro-text-disabled: #a19f9d;
+
+  /* Brand & Accent (override per app via AppShell) */
+  --veltro-accent: #185abd;
+  --veltro-accent-hover: #144a9e;
+  --veltro-accent-pressed: #103d82;
+  --veltro-accent-soft: rgba(24, 90, 189, 0.09);
+  --veltro-accent-fg: #ffffff;
+
+  /* Interactive States */
+  --veltro-hover: rgba(0, 0, 0, 0.045);
+  --veltro-active: rgba(0, 0, 0, 0.085);
+  --veltro-focus-ring: rgba(24, 90, 189, 0.4);
+
+  /* Semantic Colors */
+  --veltro-success: #107c41;
+  --veltro-success-bg: #f1faf4;
+  --veltro-success-border: #c4e3ce;
+  --veltro-warning: #8a5300;
+  --veltro-warning-bg: #fff9eb;
+  --veltro-warning-border: #e8d2a6;
+  --veltro-danger: #c50f1f;
+  --veltro-danger-bg: #fdf3f4;
+  --veltro-danger-border: #e8c0c4;
+  --veltro-info: #185abd;
+  --veltro-info-bg: #f2f6fc;
+  --veltro-info-border: #c7d8f2;
+
+  /* Shadows — Flat Enterprise Restraint */
+  --veltro-shadow-xs: none;
+  --veltro-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --veltro-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.1), 0 0 1px rgba(0, 0, 0, 0.08);
+  --veltro-shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.14), 0 0 1px rgba(0, 0, 0, 0.1);
+
+  /* Backdrop */
+  --veltro-backdrop: rgba(0, 0, 0, 0.35);
+
+  /* Typography & Radii */
+  --veltro-font-sans: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --veltro-font-mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+  --veltro-radius-xs: 2px;
+  --veltro-radius-sm: 3px;
+  --veltro-radius-md: 4px;
+  --veltro-radius-lg: 4px;
+  --veltro-radius-xl: 6px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core Surfaces — Pure Neutral Charcoal (Zero Blue/Purple Tint) */
+  --veltro-bg: #1f1f1f;
+  --veltro-surface: #292929;
+  --veltro-surface-alt: #242424;
+  --veltro-surface-elevated: #2e2e2e;
+  --veltro-ribbon-bg: #1f1f1f;
+  --veltro-titlebar-bg: #1b1b1b;
+  --veltro-statusbar-bg: #1f1f1f;
+  --veltro-canvas-bg: #181818;
+
+  /* Borders */
+  --veltro-border: #3a3a3a;
+  --veltro-border-strong: #4d4d4d;
+  --veltro-border-subtle: #323232;
+
+  /* Typography */
+  --veltro-text: #f3f2f1;
+  --veltro-text-secondary: #d4d4d4;
+  --veltro-text-muted: #b3b3b3;
+  --veltro-text-disabled: #737373;
+
+  /* Brand & Accent */
+  --veltro-accent: #185abd;
+  --veltro-accent-hover: #144a9e;
+  --veltro-accent-pressed: #103d82;
+  --veltro-accent-soft: rgba(24, 90, 189, 0.22);
+  --veltro-accent-fg: #ffffff;
+
+  /* Interactive States */
+  --veltro-hover: rgba(255, 255, 255, 0.065);
+  --veltro-active: rgba(255, 255, 255, 0.12);
+  --veltro-focus-ring: rgba(24, 90, 189, 0.5);
+
+  /* Semantic Colors */
+  --veltro-success: #4bb778;
+  --veltro-success-bg: #1f2e25;
+  --veltro-success-border: #304d3b;
+  --veltro-warning: #e0a83c;
+  --veltro-warning-bg: #2e271b;
+  --veltro-warning-border: #4d3f26;
+  --veltro-danger: #e06c75;
+  --veltro-danger-bg: #302022;
+  --veltro-danger-border: #523236;
+  --veltro-info: #6ca0e8;
+  --veltro-info-bg: #1f2836;
+  --veltro-info-border: #32445e;
+
+  /* Shadows — Flat Enterprise Restraint */
+  --veltro-shadow-xs: none;
+  --veltro-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+  --veltro-shadow-md: 0 3px 10px rgba(0, 0, 0, 0.42);
+  --veltro-shadow-lg: 0 6px 20px rgba(0, 0, 0, 0.5);
+
+  /* Backdrop */
+  --veltro-backdrop: rgba(0, 0, 0, 0.55);
+}
