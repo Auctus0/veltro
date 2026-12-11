@@ -573,6 +573,85 @@ body,
   color: #ffffff;
 }
 
+/* --------------------------------------------------------------------------
+   Dark Working Surface ("Koyu Sayfa")
+   Screen-only: the page renders dark in Koyu / Cam Koyu when data-dark-canvas="true".
+   The document model, .docx output, PDF export, and printing remain white paper.
+   -------------------------------------------------------------------------- */
+@media screen {
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-sheet {
+    background-color: #252525;
+    color: #eaeaea;
+    border-color: #3a3a3a;
+  }
+
+  [data-theme="cam-dark"][data-dark-canvas="true"] .write-sheet {
+    background-color: #1c1e24;
+    color: #eef0f4;
+    border-color: rgba(255, 255, 255, 0.11);
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror {
+    color: inherit;
+    caret-color: #f3f2f1;
+  }
+
+  /* Default document ink stored as an explicit mark color follows the page ink on screen. */
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
+    .write-tiptap-root
+    .ProseMirror
+    :is([style*="color: #242424" i], [style*="color:#242424" i], [style*="color: rgb(36, 36, 36)"]) {
+    color: inherit !important;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input,
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-page-number-badge {
+    color: #a8a8a8;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input:hover::placeholder,
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input:focus::placeholder {
+    color: #7a7a7a;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input:hover,
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input:focus {
+    border-color: #4d4d4d;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #f3f2f1;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror th,
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror td {
+    border-color: #454545;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror th {
+    background-color: #2e3036;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror .selectedCell::after {
+    background: rgba(96, 150, 230, 0.22);
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror .veltro-page-break {
+    border-top-color: #525252;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror .veltro-page-break-label {
+    background-color: #252525;
+    color: #a8a8a8;
+  }
+
+  [data-theme="cam-dark"][data-dark-canvas="true"] .write-tiptap-root .ProseMirror .veltro-page-break-label {
+    background-color: #1c1e24;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror .veltro-page-break.ProseMirror-selectednode {
+    border-top-color: var(--veltro-accent);
+  }
+}
+
 /* Modals */
 .write-modal-grid {
   display: grid;
@@ -631,6 +710,29 @@ body,
     min-height: 0 !important;
     border: none !important;
     box-shadow: none !important;
+    background-color: #ffffff !important;
+    color: #242424 !important;
+  }
+
+  /* Printing is always white paper, regardless of theme or dark working surface. */
+  .write-tiptap-root .ProseMirror {
+    background-color: #ffffff !important;
+    color: #242424 !important;
+  }
+
+  .write-hf-input,
+  .write-page-number-badge {
+    color: #605e5c !important;
+    background: transparent !important;
+  }
+
+  .write-tiptap-root .ProseMirror th,
+  .write-tiptap-root .ProseMirror td {
+    border-color: #c8c6c4 !important;
+  }
+
+  .write-tiptap-root .ProseMirror th {
+    background-color: #f3f2f1 !important;
   }
 
   .write-hf-input:placeholder-shown {

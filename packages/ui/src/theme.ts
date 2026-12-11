@@ -175,3 +175,58 @@ export function useTheme(initialTheme?: ThemeMode, storageKey = "veltro-theme") 
 
   return { theme, setTheme: setThemeState, toggleTheme } as const;
 }
+
+/* --------------------------------------------------------------------------
+   Dark working surface ("Koyu Sayfa / Koyu Tuval")
+   Display-only preference: darkens the document page, grid, or slide canvas
+   while a dark theme is active. Never affects saved files, PDF, or printing.
+   -------------------------------------------------------------------------- */
+
+export const DARK_CANVAS_STORAGE_KEY = "veltro-dark-canvas";
+
+export function getStoredDarkCanvas(
+  storageKey = DARK_CANVAS_STORAGE_KEY,
+  fallback = true
+): boolean {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+  } catch {
+    // Ignore storage read errors in restricted contexts
+  }
+  return fallback;
+}
+
+export function applyDarkCanvas(enabled: boolean): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-dark-canvas", enabled ? "true" : "false");
+  }
+}
+
+/** True when the working surface should actually render dark (dark theme + preference on). */
+export function isDarkCanvasActive(theme: ThemeMode, darkCanvas: boolean): boolean {
+  return isDarkTheme(theme) && darkCanvas;
+}
+
+export function useDarkCanvas(initialValue?: boolean, storageKey = DARK_CANVAS_STORAGE_KEY) {
+  const [darkCanvas, setDarkCanvasState] = useState<boolean>(() =>
+    initialValue ?? getStoredDarkCanvas(storageKey, true)
+  );
+
+  useEffect(() => {
+    applyDarkCanvas(darkCanvas);
+    try {
+      window.localStorage.setItem(storageKey, darkCanvas ? "true" : "false");
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [darkCanvas, storageKey]);
+
+  const toggleDarkCanvas = useCallback(() => {
+    setDarkCanvasState((prev) => !prev);
+  }, []);
+
+  return { darkCanvas, setDarkCanvas: setDarkCanvasState, toggleDarkCanvas } as const;
+}

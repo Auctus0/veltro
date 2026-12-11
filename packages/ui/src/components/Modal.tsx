@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 export interface ModalProps {
@@ -48,7 +49,7 @@ export function Modal({
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
     if (closeOnBackdrop && event.target === event.currentTarget) {
@@ -56,7 +57,8 @@ export function Modal({
     }
   };
 
-  return (
+  // Portaled to document.body so no ancestor backdrop-filter/transform/overflow can clip it.
+  return createPortal(
     <div className="veltro-modal-backdrop" onMouseDown={handleBackdropClick}>
       <div
         ref={modalRef}
@@ -83,6 +85,7 @@ export function Modal({
         <div className="veltro-modal-body">{children}</div>
         {footer ? <div className="veltro-modal-footer">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

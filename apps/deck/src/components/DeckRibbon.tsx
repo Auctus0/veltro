@@ -15,6 +15,7 @@ import {
   Layers,
   Minus,
   Moon,
+  MoonStar,
   PaintBucket,
   Palette,
   Play,
@@ -79,6 +80,8 @@ export interface BuildDeckRibbonOptions {
   onApplyTransitionToAll: () => void;
   onStartPresenter: (fromIndex: number) => void;
   onThemeChange: (theme: ThemeMode) => void;
+  darkCanvas: boolean;
+  onDarkCanvasChange: (enabled: boolean) => void;
 }
 
 function getElementTextStyle(el: SlideElement | null): SlideTextStyle | null {
@@ -680,6 +683,19 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
               />
             </div>
           </div>
+          <RibbonButton
+            size="lg"
+            icon={<MoonStar size={16} strokeWidth={1.5} />}
+            label="Koyu Tuval"
+            tooltip={
+              isDarkTheme(opts.theme ?? "light")
+                ? "Koyu temada slayt tuvalini koyu göster (sunum modu ve PDF etkilenmez)"
+                : "Yalnızca Koyu ve Cam Koyu temalarında kullanılabilir"
+            }
+            active={isDarkTheme(opts.theme ?? "light") && opts.darkCanvas}
+            disabled={!isDarkTheme(opts.theme ?? "light")}
+            onClick={() => opts.onDarkCanvasChange(!opts.darkCanvas)}
+          />
         </RibbonGroup>
       ),
     },

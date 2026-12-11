@@ -542,6 +542,7 @@ mod tests {
             theme: Theme::Dark,
             ribbon_collapsed: false,
             autosave_interval_secs: 30,
+            dark_canvas: true,
         };
         save_settings_with_paths(&paths, &settings).expect("save settings");
         let loaded_settings = get_settings_with_paths(&paths).expect("load settings");

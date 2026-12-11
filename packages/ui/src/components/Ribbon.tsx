@@ -7,6 +7,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import type { RibbonTab } from "../types.ts";
 
@@ -102,6 +103,9 @@ export function RibbonButton({
 /* --------------------------------------------------------------------------
    RibbonDropdown
    -------------------------------------------------------------------------- */
+/** Upper bound for dropdown popover height (matches `.veltro-dropdown-popover` in ui.css). */
+const POPOVER_MAX_HEIGHT = 380;
+
 export interface RibbonDropdownItem {
   id: string;
   label: string;
@@ -146,7 +150,10 @@ export function RibbonDropdown({
   className = "",
 }: RibbonDropdownProps) {
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [coords, setCoords] = useState<{ top: number; left: number; maxHeight?: number }>({
+    top: 0,
+    left: 0,
+  });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -155,13 +162,38 @@ export function RibbonDropdown({
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
     if (!trigger) return;
+    const margin = 8;
+    const gap = 4;
     const rect = trigger.getBoundingClientRect();
-    const popoverWidth = popoverRef.current?.offsetWidth ?? 220;
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const popover = popoverRef.current;
+    const popoverWidth = popover?.offsetWidth ?? 220;
+    // scrollHeight reflects natural content height even when max-height currently clips it.
+    const popoverHeight = popover?.scrollHeight ?? 0;
+
     const rawLeft = align === "end" ? rect.right - popoverWidth : rect.left;
-    const maxLeft = Math.max(8, window.innerWidth - popoverWidth - 8);
-    const left = Math.min(Math.max(8, rawLeft), maxLeft);
-    const top = Math.min(rect.bottom + 4, window.innerHeight - 40);
-    setCoords({ top, left });
+    const maxLeft = Math.max(margin, viewportW - popoverWidth - margin);
+    const left = Math.min(Math.max(margin, rawLeft), maxLeft);
+
+    const spaceBelow = viewportH - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    let top: number;
+    let maxHeight: number;
+    if (popoverHeight <= spaceBelow || spaceBelow >= spaceAbove) {
+      // Open downward (default), constrained to the viewport.
+      top = rect.bottom + gap;
+      maxHeight = Math.min(POPOVER_MAX_HEIGHT, Math.max(120, spaceBelow));
+      if (top + Math.min(popoverHeight, maxHeight) > viewportH - margin) {
+        top = Math.max(margin, viewportH - margin - Math.min(popoverHeight, maxHeight));
+      }
+    } else {
+      // Not enough room below: flip upward.
+      maxHeight = Math.min(POPOVER_MAX_HEIGHT, Math.max(120, spaceAbove));
+      const height = Math.min(popoverHeight, maxHeight);
+      top = Math.max(margin, rect.top - gap - height);
+    }
+    setCoords({ top, left, maxHeight });
   }, [align]);
 
   useLayoutEffect(() => {
@@ -243,41 +275,50 @@ export function RibbonDropdown({
         )}
       </button>
 
-      {open ? (
-        <div
-          ref={popoverRef}
-          className="veltro-dropdown-popover"
-          style={{ top: coords.top, left: coords.left }}
-          role="menu"
-        >
-          {items
-            ? items.map((item) => (
-                <div key={item.id}>
-                  {item.dividerBefore ? <div className="veltro-dropdown-separator" /> : null}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className={`veltro-dropdown-item${item.selected ? " is-selected" : ""}`}
-                    disabled={item.disabled}
-                    onClick={() => {
-                      item.onSelect?.();
-                      if (closeOnSelect) setOpen(false);
-                    }}
-                  >
-                    <span className="veltro-dropdown-item-left">
-                      {item.icon ? <span className="veltro-ribbon-btn-icon">{item.icon}</span> : null}
-                      <span>{item.label}</span>
-                    </span>
-                    <span className="veltro-dropdown-shortcut">
-                      {item.selected ? <Check size={13} strokeWidth={1.5} /> : item.shortcut ?? null}
-                    </span>
-                  </button>
-                </div>
-              ))
-            : null}
-          {typeof children === "function" ? children(close) : children}
-        </div>
-      ) : null}
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={popoverRef}
+              className="veltro-dropdown-popover"
+              style={{ top: coords.top, left: coords.left, maxHeight: coords.maxHeight }}
+              role="menu"
+            >
+              {items
+                ? items.map((item) => (
+                    <div key={item.id}>
+                      {item.dividerBefore ? <div className="veltro-dropdown-separator" /> : null}
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className={`veltro-dropdown-item${item.selected ? " is-selected" : ""}`}
+                        disabled={item.disabled}
+                        onClick={() => {
+                          item.onSelect?.();
+                          if (closeOnSelect) setOpen(false);
+                        }}
+                      >
+                        <span className="veltro-dropdown-item-left">
+                          {item.icon ? (
+                            <span className="veltro-ribbon-btn-icon">{item.icon}</span>
+                          ) : null}
+                          <span>{item.label}</span>
+                        </span>
+                        <span className="veltro-dropdown-shortcut">
+                          {item.selected ? (
+                            <Check size={13} strokeWidth={1.5} />
+                          ) : (
+                            item.shortcut ?? null
+                          )}
+                        </span>
+                      </button>
+                    </div>
+                  ))
+                : null}
+              {typeof children === "function" ? children(close) : children}
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

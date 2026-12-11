@@ -388,6 +388,7 @@ export async function getSettings(): Promise<AppSettings> {
       theme: "light",
       ribbon_collapsed: false,
       autosave_interval_secs: 30,
+      dark_canvas: true,
     });
   }
   return invoke<AppSettings>("get_settings");

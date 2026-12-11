@@ -16,6 +16,7 @@ export interface ChartOverlayCardProps {
   chart: ChartSpec;
   data: ChartDataPayload | null;
   theme: ThemeMode;
+  darkCanvas?: boolean;
   onUpdate: (next: ChartSpec) => void;
   onDelete: (id: string) => void;
   onEditClick: (chart: ChartSpec) => void;
@@ -25,6 +26,7 @@ export function ChartOverlayCard({
   chart,
   data,
   theme,
+  darkCanvas = true,
   onUpdate,
   onDelete,
   onEditClick,
@@ -148,6 +150,7 @@ export function ChartOverlayCard({
           width={Math.max(200, box.width - 16)}
           height={Math.max(120, box.height - 42)}
           theme={theme}
+          darkCanvas={darkCanvas}
         />
       </div>
 
@@ -167,14 +170,16 @@ function ChartSvgRenderer({
   width,
   height,
   theme,
+  darkCanvas = true,
 }: {
   type: ChartType;
   data: ChartDataPayload | null;
   width: number;
   height: number;
   theme: ThemeMode;
+  darkCanvas?: boolean;
 }) {
-  const isDark = isDarkTheme(theme);
+  const isDark = isDarkTheme(theme) && darkCanvas;
   const isCam = isCamTheme(theme);
   const textFill = isCam
     ? isDark

@@ -31,6 +31,7 @@ import {
   List,
   ListOrdered,
   Moon,
+  MoonStar,
   MoveVertical,
   PanelBottom,
   PanelTop,
@@ -72,6 +73,8 @@ interface WriteRibbonProps {
   onZoomChange: (zoom: number) => void;
   onToggleRuler: () => void;
   onThemeChange: (theme: ThemeMode) => void;
+  darkCanvas: boolean;
+  onDarkCanvasChange: (enabled: boolean) => void;
 }
 
 const LINE_SPACINGS = [1.0, 1.15, 1.5, 2.0] as const;
@@ -122,6 +125,8 @@ export function buildWriteRibbonTabs({
   onZoomChange,
   onToggleRuler,
   onThemeChange,
+  darkCanvas,
+  onDarkCanvasChange,
 }: WriteRibbonProps): RibbonTab[] {
   const textStyleAttrs = editor?.getAttributes("textStyle") ?? {};
   const highlightAttrs = editor?.getAttributes("highlight") ?? {};
@@ -677,6 +682,19 @@ export function buildWriteRibbonTabs({
                 />
               </div>
             </div>
+            <RibbonButton
+              size="lg"
+              icon={<MoonStar size={16} strokeWidth={1.5} />}
+              label="Koyu Sayfa"
+              tooltip={
+                isDarkTheme(theme)
+                  ? "Koyu temada sayfayı koyu göster (yazdırma ve PDF etkilenmez)"
+                  : "Yalnızca Koyu ve Cam Koyu temalarında kullanılabilir"
+              }
+              active={isDarkTheme(theme) && darkCanvas}
+              disabled={!isDarkTheme(theme)}
+              onClick={() => onDarkCanvasChange(!darkCanvas)}
+            />
           </RibbonGroup>
         </>
       ),

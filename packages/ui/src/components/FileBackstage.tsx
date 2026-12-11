@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -11,7 +11,7 @@ import {
   Trash2,
   FileText,
 } from "lucide-react";
-import { THEME_META, THEME_MODES } from "../theme.ts";
+import { isDarkTheme, THEME_META, THEME_MODES } from "../theme.ts";
 import type { BackstageAction, RecentFileItem, ThemeMode } from "../types.ts";
 
 export interface FileBackstageProps {
@@ -38,6 +38,9 @@ export interface FileBackstageProps {
   onRemoveRecent?: (path: string) => void;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
+  /** Dark working surface preference (display-only). */
+  darkCanvas?: boolean;
+  onDarkCanvasChange?: (enabled: boolean) => void;
   documentStats?: Array<{ label: string; value: string }>;
 }
 
@@ -65,8 +68,12 @@ export function FileBackstage({
   onRemoveRecent,
   theme,
   onThemeChange,
+  darkCanvas = true,
+  onDarkCanvasChange,
   documentStats,
 }: FileBackstageProps) {
+  const darkCanvasTitleId = useId();
+  const darkCanvasDescId = useId();
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -289,6 +296,38 @@ export function FileBackstage({
                   </button>
                 ))}
               </div>
+
+              {onDarkCanvasChange ? (
+                <div
+                  className={`veltro-setting-row${isDarkTheme(theme) ? "" : " is-inactive"}`}
+                >
+                  <div className="veltro-setting-text">
+                    <span id={darkCanvasTitleId} className="veltro-setting-title">
+                      Koyu temada çalışma alanını karart
+                    </span>
+                    <span id={darkCanvasDescId} className="veltro-setting-desc">
+                      Koyu ve Cam Koyu temalarında sayfa veya tuval yüzeyini koyu gösterir.
+                      Yazdırma ve PDF çıktısı etkilenmez.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={darkCanvas}
+                    aria-labelledby={darkCanvasTitleId}
+                    aria-describedby={darkCanvasDescId}
+                    className={`veltro-switch${darkCanvas ? " is-on" : ""}`}
+                    onClick={() => onDarkCanvasChange(!darkCanvas)}
+                  >
+                    <span className="veltro-switch-track" aria-hidden="true">
+                      <span className="veltro-switch-thumb" />
+                    </span>
+                    <span className="veltro-switch-state" aria-hidden="true">
+                      {darkCanvas ? "Açık" : "Kapalı"}
+                    </span>
+                  </button>
+                </div>
+              ) : null}
             </section>
 
             {documentTitle || documentPath || (documentStats && documentStats.length > 0) ? (

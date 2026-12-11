@@ -1,6 +1,7 @@
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 import { AppWindow, Contrast, Layers, Moon, Redo2, Save, Sun, Undo2 } from "lucide-react";
 import {
+  applyDarkCanvas,
   applyTheme,
   deriveAccentTokens,
   getNextTheme,
@@ -87,6 +88,8 @@ export interface AppShellProps {
 
   theme?: ThemeMode;
   onToggleTheme?: () => void;
+  /** Darken the working surface while a dark theme is active (display-only). Defaults to true. */
+  darkCanvas?: boolean;
 
   /* Quick Access Toolbar */
   onSave?: () => void;
@@ -139,6 +142,7 @@ export function AppShell({
   isDirty = false,
   theme = "light",
   onToggleTheme,
+  darkCanvas = true,
   onSave,
   canSave = true,
   onUndo,
@@ -180,14 +184,38 @@ export function AppShell({
       : (accentColor ?? meta.accent);
   const resolvedTitle = documentTitle ?? meta.defaultTitle;
 
+  const accentTokens = useMemo(
+    () => deriveAccentTokens(resolvedAccent, theme),
+    [resolvedAccent, theme]
+  );
+
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  const shellStyle = deriveAccentTokens(resolvedAccent, theme) as CSSProperties;
+  useEffect(() => {
+    applyDarkCanvas(darkCanvas);
+  }, [darkCanvas]);
+
+  // Mirror per-app accent tokens onto <html> so content portaled to document.body
+  // (dropdown popovers, modals, toasts) inherits the same accent as the shell.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const rootStyle = document.documentElement.style;
+    for (const [name, value] of Object.entries(accentTokens)) {
+      rootStyle.setProperty(name, value);
+    }
+  }, [accentTokens]);
+
+  const shellStyle = accentTokens as CSSProperties;
 
   return (
-    <div className="veltro-shell" data-theme={theme} style={shellStyle}>
+    <div
+      className="veltro-shell"
+      data-theme={theme}
+      data-dark-canvas={darkCanvas ? "true" : "false"}
+      style={shellStyle}
+    >
       <header className="veltro-titlebar">
         <div className="veltro-titlebar-left">
           <div className="veltro-app-badge">

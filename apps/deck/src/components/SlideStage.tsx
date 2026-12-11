@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { RotateCw } from "lucide-react";
+import type { ThemeMode } from "@veltro/ui";
 import type { AspectRatio, SlideData, SlideElement } from "../types/presentation.ts";
 import { getSlideDimensions } from "../types/presentation.ts";
+import { resolveSlideEditorSurface } from "../utils/darkCanvasPreview.ts";
 import { computeSnapPosition, type SnapGuide } from "../utils/snap.ts";
 import { SlideElementRenderer } from "./SlideElementRenderer.tsx";
 
@@ -9,6 +11,8 @@ export interface SlideStageProps {
   slide: SlideData;
   aspectRatio: AspectRatio;
   zoom: number;
+  theme: ThemeMode;
+  darkCanvas: boolean;
   selectedElementId: string | null;
   editingElementId: string | null;
   onSelectElement: (id: string | null) => void;
@@ -27,6 +31,8 @@ export function SlideStage({
   slide,
   aspectRatio,
   zoom,
+  theme,
+  darkCanvas,
   selectedElementId,
   editingElementId,
   onSelectElement,
@@ -48,6 +54,11 @@ export function SlideStage({
   } | null>(null);
 
   const dims = getSlideDimensions(aspectRatio);
+  const { backgroundColor: editorSlideBg, darkCanvasPreview } = resolveSlideEditorSurface(
+    slide.background_color,
+    theme,
+    darkCanvas
+  );
   const scale = fitScale * (zoom / 100);
 
   useEffect(() => {
@@ -264,7 +275,7 @@ export function SlideStage({
           style={{
             width: dims.width,
             height: dims.height,
-            backgroundColor: slide.background_color || "#FFFFFF",
+            backgroundColor: editorSlideBg,
             transform: `scale(${scale})`,
             transformOrigin: "top left",
           }}
@@ -299,6 +310,7 @@ export function SlideStage({
                 <SlideElementRenderer
                   element={element}
                   interactive
+                  darkCanvasPreview={darkCanvasPreview}
                   isEditingText={isEditing}
                   editingTableCell={
                     editingTableCell?.elementId === element.id

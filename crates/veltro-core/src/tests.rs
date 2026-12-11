@@ -28,6 +28,40 @@ impl Drop for TempDir {
 }
 
 #[test]
+fn settings_dark_canvas_default_compat_and_roundtrip() {
+    // Default is enabled.
+    assert!(AppSettings::default().dark_canvas);
+    assert!(settings::default_dark_canvas());
+
+    // Legacy JSON written before `dark_canvas` existed keeps the default (true).
+    let legacy: AppSettings = serde_json::from_str(
+        r#"{"theme":"cam-dark","ribbon_collapsed":true,"autosave_interval_secs":60}"#,
+    )
+    .unwrap();
+    assert_eq!(legacy.theme, Theme::CamDark);
+    assert!(legacy.ribbon_collapsed);
+    assert_eq!(legacy.autosave_interval_secs, 60);
+    assert!(legacy.dark_canvas);
+
+    // Explicit `false` survives a serialize/deserialize roundtrip and a disk roundtrip.
+    let disabled = AppSettings {
+        theme: Theme::Dark,
+        dark_canvas: false,
+        ..AppSettings::default()
+    };
+    let json = serde_json::to_string(&disabled).unwrap();
+    assert!(json.contains(r#""dark_canvas":false"#));
+    assert_eq!(serde_json::from_str::<AppSettings>(&json).unwrap(), disabled);
+
+    let tmp = TempDir::new("settings-dark-canvas");
+    let paths = VeltroPaths::with_root(tmp.path());
+    disabled.save_to_paths(&paths).unwrap();
+    let reloaded = AppSettings::load_from_paths(&paths).unwrap();
+    assert!(!reloaded.dark_canvas);
+    assert_eq!(reloaded, disabled);
+}
+
+#[test]
 fn app_id_roundtrip_and_parsing() {
     for (id, text) in [
         (AppId::Write, "write"),
@@ -76,12 +110,14 @@ fn settings_defaults_partial_and_roundtrip() {
     assert_eq!(defaults.theme, Theme::Light);
     assert!(!defaults.ribbon_collapsed);
     assert_eq!(defaults.autosave_interval_secs, 30);
+    assert!(defaults.dark_canvas);
 
     // Save modified settings atomically and reload.
     let custom = AppSettings {
         theme: Theme::Dark,
         ribbon_collapsed: true,
         autosave_interval_secs: 45,
+        dark_canvas: false,
     };
     custom.save_to_paths(&paths).unwrap();
     let loaded = AppSettings::load_from_paths(&paths).unwrap();
@@ -93,6 +129,7 @@ fn settings_defaults_partial_and_roundtrip() {
     assert_eq!(partial.theme, Theme::Dark);
     assert!(!partial.ribbon_collapsed);
     assert_eq!(partial.autosave_interval_secs, 30);
+    assert!(partial.dark_canvas);
 
     // Roundtrip all Theme variants (kebab-case) and verify legacy aliases.
     for (theme, expected_json) in [
@@ -108,6 +145,7 @@ fn settings_defaults_partial_and_roundtrip() {
             theme,
             ribbon_collapsed: false,
             autosave_interval_secs: DEFAULT_AUTOSAVE_INTERVAL_SECS,
+            dark_canvas: true,
         };
         settings.save_to_paths(&paths).unwrap();
         let reloaded = AppSettings::load_from_paths(&paths).unwrap();

@@ -102,6 +102,8 @@ export interface AppSettings {
   theme: ThemeMode;
   ribbon_collapsed: boolean;
   autosave_interval_secs: number;
+  /** Darken the working surface in dark themes (display-only; defaults to true). */
+  dark_canvas?: boolean;
 }
 
 export interface RecoverySnapshot {

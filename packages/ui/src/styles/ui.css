@@ -460,12 +460,29 @@
   line-height: 1;
 }
 
+/* Popovers, modals, and toasts are portaled to document.body (outside .veltro-shell),
+   so they carry the shell typography themselves. Theme + accent tokens come from <html>. */
+.veltro-dropdown-popover,
+.veltro-modal-backdrop,
+.veltro-toast-container {
+  font-family: var(--veltro-font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.veltro-dropdown-popover :is(button, input, select, textarea),
+.veltro-modal-backdrop :is(button, input, select, textarea),
+.veltro-toast-container :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
 .veltro-dropdown-popover {
   position: fixed;
   z-index: 1200;
   min-width: 180px;
   max-width: 340px;
-  max-height: 380px;
+  max-height: min(380px, calc(100vh - 16px));
   overflow-y: auto;
   padding: 4px;
   background-color: var(--veltro-surface-elevated);
@@ -1073,6 +1090,148 @@
   border-color: var(--veltro-accent);
   box-shadow: inset 0 0 0 1px var(--veltro-accent);
   background-color: var(--veltro-accent-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Setting row + Fluent toggle switch
+   -------------------------------------------------------------------------- */
+.veltro-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--veltro-border-subtle, var(--veltro-border));
+}
+
+.veltro-setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.veltro-setting-title {
+  color: var(--veltro-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.veltro-setting-desc {
+  color: var(--veltro-text-muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.veltro-setting-row.is-inactive .veltro-setting-title {
+  color: var(--veltro-text-secondary);
+}
+
+.veltro-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--veltro-radius-sm);
+  background: transparent;
+  color: var(--veltro-text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.veltro-switch-track {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 20px;
+  border: 1px solid var(--veltro-text-muted);
+  border-radius: 10px;
+  background-color: transparent;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.veltro-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--veltro-text-secondary);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.veltro-switch:hover .veltro-switch-track {
+  border-color: var(--veltro-text);
+}
+
+.veltro-switch:hover .veltro-switch-thumb {
+  background-color: var(--veltro-text);
+}
+
+.veltro-switch.is-on .veltro-switch-track {
+  border-color: var(--veltro-accent);
+  background-color: var(--veltro-accent);
+}
+
+.veltro-switch.is-on .veltro-switch-thumb {
+  background-color: var(--veltro-accent-fg, #ffffff);
+  transform: translateX(20px);
+}
+
+.veltro-switch.is-on:hover .veltro-switch-track {
+  border-color: var(--veltro-accent-hover);
+  background-color: var(--veltro-accent-hover);
+}
+
+.veltro-switch.is-on:active .veltro-switch-track {
+  border-color: var(--veltro-accent-pressed);
+  background-color: var(--veltro-accent-pressed);
+}
+
+.veltro-switch:focus-visible {
+  outline: 2px solid var(--veltro-focus-ring);
+  outline-offset: 1px;
+}
+
+.veltro-switch-state {
+  min-width: 34px;
+  text-align: left;
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-switch-track {
+  box-shadow: var(--veltro-glass-highlight);
+}
+
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .veltro-switch.is-on .veltro-switch-thumb {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veltro-switch-track,
+  .veltro-switch-thumb {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .veltro-switch-track {
+    border-color: ButtonText;
+  }
+  .veltro-switch-thumb {
+    background-color: ButtonText;
+  }
+  .veltro-switch.is-on .veltro-switch-track {
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+  .veltro-switch.is-on .veltro-switch-thumb {
+    background-color: HighlightText;
+  }
 }
 
 .veltro-theme-preview {

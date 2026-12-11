@@ -443,6 +443,7 @@ mod tests {
             theme: Theme::Dark,
             ribbon_collapsed: true,
             autosave_interval_secs: 45,
+            dark_canvas: true,
         };
         save_settings_with_paths(&paths, &settings).expect("save settings");
         let loaded_settings = get_settings_with_paths(&paths).expect("load settings");

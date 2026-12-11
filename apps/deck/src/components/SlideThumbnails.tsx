@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Copy, Plus, Trash2 } from "lucide-react";
+import type { ThemeMode } from "@veltro/ui";
 import type { AspectRatio, SlideData } from "../types/presentation.ts";
 import { getSlideDimensions } from "../types/presentation.ts";
+import { resolveSlideEditorSurface } from "../utils/darkCanvasPreview.ts";
 import { SlideElementRenderer } from "./SlideElementRenderer.tsx";
 
 export interface SlideThumbnailsProps {
   slides: SlideData[];
   aspectRatio: AspectRatio;
   activeSlideIndex: number;
+  theme: ThemeMode;
+  darkCanvas: boolean;
   onSelectSlide: (index: number) => void;
   onAddSlide: () => void;
   onDuplicateSlide: (index: number) => void;
@@ -19,6 +23,8 @@ export function SlideThumbnails({
   slides,
   aspectRatio,
   activeSlideIndex,
+  theme,
+  darkCanvas,
   onSelectSlide,
   onAddSlide,
   onDuplicateSlide,
@@ -52,6 +58,11 @@ export function SlideThumbnails({
           const isActive = idx === activeSlideIndex;
           const isDragOver = dropIndex === idx && dragIndex !== null && dragIndex !== idx;
           const sortedElements = [...slide.elements].sort((a, b) => a.z_index - b.z_index);
+          const { backgroundColor: thumbBg, darkCanvasPreview } = resolveSlideEditorSurface(
+            slide.background_color,
+            theme,
+            darkCanvas
+          );
 
           return (
             <div
@@ -109,7 +120,7 @@ export function SlideThumbnails({
                   style={{
                     width: dims.width,
                     height: dims.height,
-                    backgroundColor: slide.background_color || "#FFFFFF",
+                    backgroundColor: thumbBg,
                     transform: `scale(${thumbScale})`,
                     transformOrigin: "top left",
                   }}
@@ -127,7 +138,10 @@ export function SlideThumbnails({
                         zIndex: element.z_index,
                       }}
                     >
-                      <SlideElementRenderer element={element} />
+                      <SlideElementRenderer
+                        element={element}
+                        darkCanvasPreview={darkCanvasPreview}
+                      />
                     </div>
                   ))}
                 </div>

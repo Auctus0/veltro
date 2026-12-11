@@ -4,6 +4,7 @@ import {
   FileBackstage,
   getNextTheme,
   ToastProvider,
+  useDarkCanvas,
   useShortcuts,
   useTheme,
   useToast,
@@ -106,6 +107,7 @@ function cloneSlideWithNewIds(slide: SlideData): SlideData {
 
 function DeckWorkspace() {
   const { theme, setTheme } = useTheme("light", "veltro-deck-theme");
+  const { darkCanvas, setDarkCanvas } = useDarkCanvas();
   const { showToast } = useToast();
 
   const [docId, setDocId] = useState<string>(() => makeDocId());
@@ -274,6 +276,9 @@ function DeckWorkspace() {
         const settings = await getSettings();
         if (!cancelled) {
           setTheme(settings.theme);
+          if (typeof settings.dark_canvas === "boolean") {
+            setDarkCanvas(settings.dark_canvas);
+          }
           setRibbonCollapsed(settings.ribbon_collapsed);
           setAutosaveSecs(settings.autosave_interval_secs || 30);
         }
@@ -306,7 +311,7 @@ function DeckWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [handleOpenPath, refreshRecentFiles, setTheme]);
+  }, [handleOpenPath, refreshRecentFiles, setDarkCanvas, setTheme]);
 
   useEffect(() => {
     if (!isDirty) return;
@@ -323,9 +328,23 @@ function DeckWorkspace() {
         theme: nextTheme,
         ribbon_collapsed: ribbonCollapsed,
         autosave_interval_secs: autosaveSecs,
+        dark_canvas: darkCanvas,
       }).catch(() => {});
     },
-    [autosaveSecs, ribbonCollapsed, setTheme]
+    [autosaveSecs, darkCanvas, ribbonCollapsed, setTheme]
+  );
+
+  const handleDarkCanvasChange = useCallback(
+    (enabled: boolean) => {
+      setDarkCanvas(enabled);
+      void saveSettings({
+        theme,
+        ribbon_collapsed: ribbonCollapsed,
+        autosave_interval_secs: autosaveSecs,
+        dark_canvas: enabled,
+      }).catch(() => {});
+    },
+    [autosaveSecs, ribbonCollapsed, setDarkCanvas, theme]
   );
 
   const handleRibbonCollapsedChange = useCallback(
@@ -335,9 +354,10 @@ function DeckWorkspace() {
         theme,
         ribbon_collapsed: collapsed,
         autosave_interval_secs: autosaveSecs,
+        dark_canvas: darkCanvas,
       }).catch(() => {});
     },
-    [autosaveSecs, theme]
+    [autosaveSecs, darkCanvas, theme]
   );
 
   const handleNewPresentation = useCallback(async () => {
@@ -1148,11 +1168,14 @@ function DeckWorkspace() {
         onApplyTransitionToAll: handleApplyTransitionToAll,
         onStartPresenter: (idx) => setPresenterStartIndex(idx),
         onThemeChange: handleThemeChange,
+        darkCanvas,
+        onDarkCanvasChange: handleDarkCanvasChange,
       }),
     [
       activeSlideIndex,
       currentSlide?.background_color,
       currentSlide?.transition,
+      darkCanvas,
       handleAddShape,
       handleAddSlide,
       handleAddTable,
@@ -1162,6 +1185,7 @@ function DeckWorkspace() {
       handleChangeAspectRatio,
       handleChangeSlideBackground,
       handleChangeTransition,
+      handleDarkCanvasChange,
       handleDeleteElement,
       handleDeleteSlide,
       handleDuplicateSlide,
@@ -1208,6 +1232,7 @@ function DeckWorkspace() {
         documentTitle={documentTitle}
         isDirty={isDirty}
         theme={theme}
+        darkCanvas={darkCanvas}
         onToggleTheme={() => handleThemeChange(getNextTheme(theme))}
         onSave={() => void handleSave()}
         onUndo={handleUndo}
@@ -1298,6 +1323,8 @@ function DeckWorkspace() {
             }}
             theme={theme}
             onThemeChange={handleThemeChange}
+            darkCanvas={darkCanvas}
+            onDarkCanvasChange={handleDarkCanvasChange}
             documentStats={[
               { label: "Slayt Sayısı", value: String(presentation.slides.length) },
               {
@@ -1317,6 +1344,8 @@ function DeckWorkspace() {
             slides={presentation.slides}
             aspectRatio={presentation.aspect_ratio}
             activeSlideIndex={activeSlideIndex}
+            theme={theme}
+            darkCanvas={darkCanvas}
             onSelectSlide={(idx) => {
               setActiveSlideIndex(idx);
               setSelectedElementId(null);
@@ -1334,6 +1363,8 @@ function DeckWorkspace() {
                 slide={currentSlide}
                 aspectRatio={presentation.aspect_ratio}
                 zoom={zoom}
+                theme={theme}
+                darkCanvas={darkCanvas}
                 selectedElementId={selectedElementId}
                 editingElementId={editingElementId}
                 onSelectElement={setSelectedElementId}

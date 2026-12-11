@@ -116,6 +116,7 @@ export interface CanvasGridProps {
   showGridlines: boolean;
   zoom: number;
   theme: ThemeMode;
+  darkCanvas?: boolean;
   onSelectChange: (active: { row: number; col: number }, range: CellRange) => void;
   onStartEdit: (row: number, col: number, initialText?: string) => void;
   onEditDraftChange: (value: string) => void;
@@ -163,6 +164,7 @@ export function CanvasGrid({
   showGridlines,
   zoom,
   theme,
+  darkCanvas = true,
   onSelectChange,
   onStartEdit,
   onEditDraftChange,
@@ -470,8 +472,8 @@ export function CanvasGrid({
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const isDark = isDarkTheme(theme);
-      const colors = CANVAS_PALETTES[theme];
+      const isDark = isDarkTheme(theme) && darkCanvas;
+      const colors = CANVAS_PALETTES[isDark ? theme : "light"];
 
       ctx.fillStyle = colors.sheetBg;
       ctx.fillRect(0, 0, w, h);
@@ -920,6 +922,7 @@ export function CanvasGrid({
     showGridlines,
     scale,
     theme,
+    darkCanvas,
     rowHeaderW,
     colHeaderH,
     frozenW,

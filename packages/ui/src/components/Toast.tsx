@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { X } from "lucide-react";
+import { createPortal } from "react-dom";
 
 export type ToastVariant = "info" | "success" | "warning" | "error";
 
@@ -91,28 +92,32 @@ export function ToastProvider({ children, defaultDurationMs = 4000 }: ToastProvi
     [toasts, showToast, dismissToast, clearToasts]
   );
 
+  const container = (
+    <div className="veltro-toast-container" aria-live="polite" aria-label="Bildirimler">
+      {toasts.map((toast) => (
+        <div key={toast.id} className={`veltro-toast veltro-toast--${toast.variant}`} role="status">
+          <div className="veltro-toast-body">
+            <div className="veltro-toast-title">{toast.title}</div>
+            {toast.message ? <div className="veltro-toast-message">{toast.message}</div> : null}
+          </div>
+          <button
+            type="button"
+            className="veltro-toast-close"
+            onClick={() => dismissToast(toast.id)}
+            aria-label="Kapat"
+            title="Kapat"
+          >
+            <X size={14} strokeWidth={1.5} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="veltro-toast-container" aria-live="polite" aria-label="Bildirimler">
-        {toasts.map((toast) => (
-          <div key={toast.id} className={`veltro-toast veltro-toast--${toast.variant}`} role="status">
-            <div className="veltro-toast-body">
-              <div className="veltro-toast-title">{toast.title}</div>
-              {toast.message ? <div className="veltro-toast-message">{toast.message}</div> : null}
-            </div>
-            <button
-              type="button"
-              className="veltro-toast-close"
-              onClick={() => dismissToast(toast.id)}
-              aria-label="Kapat"
-              title="Kapat"
-            >
-              <X size={14} strokeWidth={1.5} />
-            </button>
-          </div>
-        ))}
-      </div>
+      {typeof document !== "undefined" ? createPortal(container, document.body) : container}
     </ToastContext.Provider>
   );
 }

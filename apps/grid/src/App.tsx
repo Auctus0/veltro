@@ -22,6 +22,7 @@ import {
   Layers,
   LineChart,
   Moon,
+  MoonStar,
   PaintBucket,
   Palette,
   Percent,
@@ -41,10 +42,12 @@ import {
   FileBackstage,
   FontPicker,
   FontSizePicker,
+  isDarkTheme,
   RibbonButton,
   RibbonDivider,
   RibbonDropdown,
   RibbonGroup,
+  useDarkCanvas,
   useShortcuts,
   useTheme,
   useToast,
@@ -95,6 +98,7 @@ function formatNumberTr(n: number): string {
 
 export default function App() {
   const { theme, setTheme, toggleTheme } = useTheme("light", "veltro-grid-theme");
+  const { darkCanvas, setDarkCanvas } = useDarkCanvas();
   const { showToast } = useToast();
 
   const [meta, setMeta] = useState<WorkbookMeta | null>(null);
@@ -247,6 +251,9 @@ export default function App() {
         if (!active) return;
 
         setTheme(settings.theme);
+        if (typeof settings.dark_canvas === "boolean") {
+          setDarkCanvas(settings.dark_canvas);
+        }
         setRibbonCollapsed(settings.ribbon_collapsed);
         setRecentFiles(recents);
         settingsLoadedRef.current = true;
@@ -288,9 +295,9 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [setTheme, showToast, syncAfterMeta]);
+  }, [setDarkCanvas, setTheme, showToast, syncAfterMeta]);
 
-  // Persist settings when theme or ribbonCollapsed changes
+  // Persist settings when theme, darkCanvas, or ribbonCollapsed changes
   useEffect(() => {
     if (!settingsLoadedRef.current) return;
     api
@@ -298,9 +305,10 @@ export default function App() {
         theme,
         ribbon_collapsed: ribbonCollapsed,
         autosave_interval_secs: 30,
+        dark_canvas: darkCanvas,
       })
       .catch(() => {});
-  }, [theme, ribbonCollapsed]);
+  }, [theme, darkCanvas, ribbonCollapsed]);
 
   // 30s Auto-Recovery timer
   useEffect(() => {
@@ -1398,6 +1406,19 @@ export default function App() {
                   />
                 </div>
               </div>
+              <RibbonButton
+                size="lg"
+                icon={<MoonStar size={16} />}
+                label="Koyu Izgara"
+                tooltip={
+                  isDarkTheme(theme)
+                    ? "Koyu temada çalışma ızgarasını koyu göster"
+                    : "Yalnızca Koyu ve Cam Koyu temalarında kullanılabilir"
+                }
+                active={isDarkTheme(theme) && darkCanvas}
+                disabled={!isDarkTheme(theme)}
+                onClick={() => setDarkCanvas((v) => !v)}
+              />
             </RibbonGroup>
           </>
         ),
@@ -1413,6 +1434,8 @@ export default function App() {
       showFormulaBar,
       theme,
       setTheme,
+      darkCanvas,
+      setDarkCanvas,
       applyStylePatch,
       applyBorderPreset,
       adjustDecimals,
@@ -1483,6 +1506,7 @@ export default function App() {
         documentTitle={docTitle}
         isDirty={Boolean(meta?.dirty)}
         theme={theme}
+        darkCanvas={darkCanvas}
         onToggleTheme={toggleTheme}
         onSave={() => void handleSave()}
         onUndo={() => void handleUndo()}
@@ -1669,6 +1693,8 @@ export default function App() {
             }}
             theme={theme}
             onThemeChange={setTheme}
+            darkCanvas={darkCanvas}
+            onDarkCanvasChange={setDarkCanvas}
             documentStats={[
               { label: "Sayfa Sayısı", value: String(meta?.sheets.length ?? 1) },
               { label: "Etkin Sayfa", value: activeSheetMeta.name },
@@ -1692,6 +1718,7 @@ export default function App() {
             showGridlines={showGridlines}
             zoom={zoom}
             theme={theme}
+            darkCanvas={darkCanvas}
             onSelectChange={(nextActive, nextRange) => {
               setActiveCell(nextActive);
               setSelection(nextRange);
@@ -1721,6 +1748,7 @@ export default function App() {
                 chart={ch}
                 data={chartDataMap[ch.id] ?? null}
                 theme={theme}
+                darkCanvas={darkCanvas}
                 onUpdate={async (updated) => {
                   const next = await api.updateChart(activeSheetIdx, updated);
                   await syncAfterMeta(next, false);

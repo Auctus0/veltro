@@ -31,6 +31,15 @@ pub struct AppSettings {
     pub theme: Theme,
     pub ribbon_collapsed: bool,
     pub autosave_interval_secs: u64,
+    /// Darkens the working surface (page, grid, slide canvas) while a dark theme is active.
+    /// Display-only: never affects saved files, PDF export, printing, or presenter mode.
+    #[serde(default = "default_dark_canvas")]
+    pub dark_canvas: bool,
+}
+
+/// Default for [`AppSettings::dark_canvas`]: dark themes darken the working surface.
+pub const fn default_dark_canvas() -> bool {
+    true
 }
 
 impl Default for AppSettings {
@@ -39,6 +48,7 @@ impl Default for AppSettings {
             theme: Theme::Light,
             ribbon_collapsed: false,
             autosave_interval_secs: DEFAULT_AUTOSAVE_INTERVAL_SECS,
+            dark_canvas: default_dark_canvas(),
         }
     }
 }

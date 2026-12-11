@@ -309,6 +309,36 @@ body,
   box-shadow: var(--veltro-shadow-sm);
 }
 
+/* When dark_canvas is disabled under a dark theme, the worksheet area stays white paper */
+:is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="false"] .veltro-grid-inline-editor {
+  background: #ffffff;
+  color: #242424;
+}
+
+:is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="false"] .veltro-chart-card {
+  background: #ffffff;
+  border-color: #d2d0ce;
+  color: #242424;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="false"] .veltro-chart-header {
+  background: #f3f2f1;
+  border-bottom-color: #e1dfdd;
+  color: #323130;
+}
+
+:is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="false"] .veltro-chart-title,
+:is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="false"] .veltro-chart-icon-btn {
+  color: #323130;
+}
+
+:is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="false"] .veltro-chart-range,
+:is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="false"] .veltro-chart-empty {
+  color: #605e5c;
+}
+
 .veltro-resize-guide {
   position: absolute;
   z-index: 25;

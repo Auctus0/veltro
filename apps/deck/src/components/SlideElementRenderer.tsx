@@ -1,9 +1,11 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { SlideElement, SlideTextStyle, TextAlign } from "../types/presentation.ts";
+import { resolveDarkPreviewTextColor } from "../utils/darkCanvasPreview.ts";
 
 export interface SlideElementRendererProps {
   element: SlideElement;
   interactive?: boolean;
+  darkCanvasPreview?: boolean;
   isEditingText?: boolean;
   editingTableCell?: { row: number; col: number } | null;
   onTextChange?: (nextText: string) => void;
@@ -25,22 +27,33 @@ function alignToCss(align: TextAlign): CSSProperties["textAlign"] {
   }
 }
 
-function buildTextCss(style: SlideTextStyle): CSSProperties {
+function buildTextCss(
+  style: SlideTextStyle,
+  darkCanvasPreview: boolean,
+  hasOpaqueFill: boolean
+): CSSProperties {
   return {
     fontFamily: style.font_family ?? "Segoe UI",
     fontSize: `${style.font_size_pt ?? 18}px`,
     fontWeight: style.bold ? 700 : 400,
     fontStyle: style.italic ? "italic" : "normal",
     textDecoration: style.underline ? "underline" : "none",
-    color: style.color ?? "#242424",
+    color: resolveDarkPreviewTextColor(style.color, darkCanvasPreview, hasOpaqueFill),
     textAlign: alignToCss(style.align),
     lineHeight: 1.3,
   };
 }
 
+function isOpaqueFill(fill: string | null | undefined): boolean {
+  if (!fill) return false;
+  const normalized = fill.trim().toLowerCase();
+  return normalized !== "" && normalized !== "none" && normalized !== "transparent";
+}
+
 export function SlideElementRenderer({
   element,
   interactive = false,
+  darkCanvasPreview = false,
   isEditingText = false,
   editingTableCell = null,
   onTextChange,
@@ -62,7 +75,7 @@ export function SlideElementRenderer({
 
   if ("TextBox" in kind) {
     const { text, text_style, fill, stroke } = kind.TextBox;
-    const textCss = buildTextCss(text_style);
+    const textCss = buildTextCss(text_style, darkCanvasPreview, isOpaqueFill(fill));
 
     return (
       <div
@@ -103,7 +116,7 @@ export function SlideElementRenderer({
     const h = Math.max(1, element.height);
     const sw = stroke ? Math.max(1, stroke_width || 1.5) : 0;
     const pad = sw / 2;
-    const textCss = buildTextCss(text_style);
+    const textCss = buildTextCss(text_style, darkCanvasPreview, isOpaqueFill(fill));
     const fillAttr = fill ?? "none";
     const strokeAttr = stroke ?? "none";
 
@@ -180,7 +193,7 @@ export function SlideElementRenderer({
               y1={h / 2}
               x2={w - pad}
               y2={h / 2}
-              stroke={stroke ?? fill ?? "#1E293B"}
+              stroke={stroke ?? fill ?? (darkCanvasPreview ? "#E2E4E9" : "#1E293B")}
               strokeWidth={Math.max(2, stroke_width || 2)}
               strokeLinecap="round"
             />

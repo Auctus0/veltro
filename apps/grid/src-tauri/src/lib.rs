@@ -784,6 +784,7 @@ mod tests {
             theme: Theme::Dark,
             ribbon_collapsed: false,
             autosave_interval_secs: 30,
+            dark_canvas: false,
         };
         save_settings_with_paths(&paths, &settings).unwrap();
         assert_eq!(get_settings_with_paths(&paths).unwrap(), settings);

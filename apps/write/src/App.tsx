@@ -9,6 +9,7 @@ import {
   type ThemeMode,
   ToastProvider,
   useShortcuts,
+  useDarkCanvas,
   useTheme,
   useToast,
 } from "@veltro/ui";
@@ -83,6 +84,7 @@ function formatIsoTime(iso: string): string {
 
 function WriteWorkspace() {
   const { theme, setTheme } = useTheme("light", "veltro-write-theme");
+  const { darkCanvas, setDarkCanvas } = useDarkCanvas();
   const { showToast } = useToast();
 
   const [docId, setDocId] = useState<string>(() => makeDocId());
@@ -214,6 +216,9 @@ function WriteWorkspace() {
         const settings = await getSettings();
         if (!active) return;
         setTheme(settings.theme);
+        if (typeof settings.dark_canvas === "boolean") {
+          setDarkCanvas(settings.dark_canvas);
+        }
         setRibbonCollapsed(settings.ribbon_collapsed);
         if (settings.autosave_interval_secs >= 10) {
           setAutosaveSecs(settings.autosave_interval_secs);
@@ -247,7 +252,7 @@ function WriteWorkspace() {
     return () => {
       active = false;
     };
-  }, [editor, handleOpenPath, refreshRecentFiles, setTheme]);
+  }, [editor, handleOpenPath, refreshRecentFiles, setDarkCanvas, setTheme]);
 
   // Auto-recovery timer (every 30s by default when dirty)
   useEffect(() => {
@@ -266,9 +271,23 @@ function WriteWorkspace() {
         theme: nextTheme,
         ribbon_collapsed: ribbonCollapsed,
         autosave_interval_secs: autosaveSecs,
+        dark_canvas: darkCanvas,
       }).catch(() => {});
     },
-    [autosaveSecs, ribbonCollapsed, setTheme]
+    [autosaveSecs, darkCanvas, ribbonCollapsed, setTheme]
+  );
+
+  const handleDarkCanvasChange = useCallback(
+    (enabled: boolean) => {
+      setDarkCanvas(enabled);
+      void saveSettings({
+        theme,
+        ribbon_collapsed: ribbonCollapsed,
+        autosave_interval_secs: autosaveSecs,
+        dark_canvas: enabled,
+      }).catch(() => {});
+    },
+    [autosaveSecs, ribbonCollapsed, setDarkCanvas, theme]
   );
 
   const handleRibbonCollapsedChange = useCallback(
@@ -278,9 +297,10 @@ function WriteWorkspace() {
         theme,
         ribbon_collapsed: collapsed,
         autosave_interval_secs: autosaveSecs,
+        dark_canvas: darkCanvas,
       }).catch(() => {});
     },
-    [autosaveSecs, theme]
+    [autosaveSecs, darkCanvas, theme]
   );
 
   const handleNewDocument = useCallback(async () => {
@@ -658,6 +678,8 @@ function WriteWorkspace() {
     onZoomChange: setZoom,
     onToggleRuler: () => setShowRuler((prev) => !prev),
     onThemeChange: handleThemeChange,
+    darkCanvas,
+    onDarkCanvasChange: handleDarkCanvasChange,
   });
 
   const orientationLabel = pageSetup.orientation === "Portrait" ? "Dikey" : "Yatay";
@@ -679,6 +701,7 @@ function WriteWorkspace() {
         documentTitle={documentTitle}
         isDirty={isDirty}
         theme={theme}
+        darkCanvas={darkCanvas}
         onToggleTheme={() => handleThemeChange(getNextTheme(theme))}
         onSave={() => void handleSave()}
         onUndo={() => editor?.chain().focus().undo().run()}
@@ -787,6 +810,8 @@ function WriteWorkspace() {
             }}
             theme={theme}
             onThemeChange={handleThemeChange}
+            darkCanvas={darkCanvas}
+            onDarkCanvasChange={handleDarkCanvasChange}
             documentStats={[
               { label: "Kelime", value: String(wordCount) },
               { label: "Karakter", value: String(charCount) },
