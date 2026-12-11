@@ -44,7 +44,8 @@
         "compression": "lzma",
         "startMenuFolder": "Veltro Office",
         "installerIcon": "icons/icon.ico",
-        "uninstallerIcon": "icons/icon.ico"
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "nsis/hooks.nsh"
       }
     },
     "fileAssociations": [

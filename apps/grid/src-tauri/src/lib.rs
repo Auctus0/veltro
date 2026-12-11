@@ -6,7 +6,10 @@ use std::process::Command;
 use std::sync::Mutex;
 
 use tauri::State;
-use veltro_core::{AppSettings, RecentFileEntry, RecoverySnapshot, VeltroPaths};
+use veltro_core::{
+    AppId, AppSettings, RecentFileEntry, RecoverySnapshot, VeltroPaths,
+    open_windows_default_apps_settings, register_current_exe_associations,
+};
 use veltro_ooxml::ChartSpec;
 
 use crate::session::{
@@ -492,6 +495,17 @@ fn open_new_window(file_path: Option<String>) -> CmdResult<()> {
     Ok(())
 }
 
+#[tauri::command]
+fn register_file_associations() -> CmdResult<String> {
+    register_current_exe_associations(AppId::Grid)
+        .map_err(|e| GridBackendError::Core(e).to_string())
+}
+
+#[tauri::command]
+fn open_default_apps_settings() -> CmdResult<()> {
+    open_windows_default_apps_settings().map_err(|e| GridBackendError::Core(e).to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -545,6 +559,8 @@ pub fn run() {
             clear_recovery,
             restore_recovery,
             open_new_window,
+            register_file_associations,
+            open_default_apps_settings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Veltro Grid");

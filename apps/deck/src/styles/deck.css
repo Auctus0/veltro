@@ -5,10 +5,12 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 }
 
 /* Corporate Terracotta Accent & Neutral Enterprise Surfaces for Veltro Deck */
-.veltro-shell {
+.veltro-shell[data-theme="light"],
+.veltro-shell[data-theme="dark"] {
   --veltro-accent: #c43e1c;
   --veltro-accent-hover: #a83316;
   --veltro-accent-pressed: #8d2a12;
@@ -88,7 +90,7 @@ body,
   width: 14px;
   height: 3px;
   border-radius: 1px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--veltro-border-strong);
 }
 
 .deck-color-inline {
@@ -116,12 +118,13 @@ body,
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  padding: 3px 4px;
+  padding: 3px 6px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: 3px;
   cursor: pointer;
   color: var(--veltro-text);
+  flex-shrink: 0;
 }
 
 .deck-theme-card:hover {
@@ -161,11 +164,8 @@ body,
 
 .deck-theme-name {
   font-size: 10px;
-  line-height: 1.1;
-  max-width: 60px;
+  line-height: 1.15;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Table Dimension Picker */
@@ -880,6 +880,131 @@ body,
   width: 1px;
   height: 16px;
   background-color: #3a3a3a;
+}
+
+/* Nokta Liquid Glass Styling for Veltro Deck */
+.veltro-shell[data-theme="nokta-light"] .deck-workspace,
+.veltro-shell[data-theme="nokta-dark"] .deck-workspace {
+  background-color: transparent;
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-stage-viewport {
+  background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.55), transparent 72%);
+}
+
+.veltro-shell[data-theme="nokta-dark"] .deck-stage-viewport {
+  background: radial-gradient(circle at 50% 35%, rgba(59, 130, 246, 0.08), transparent 72%);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-slide-canvas {
+  border-radius: 6px;
+  border: 1px solid rgba(15, 15, 20, 0.1);
+  box-shadow: 0 12px 32px rgba(15, 15, 20, 0.1), 0 2px 6px rgba(15, 15, 20, 0.06);
+}
+
+.veltro-shell[data-theme="nokta-dark"] .deck-slide-canvas {
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-thumbs-panel {
+  background: rgba(255, 255, 255, 0.64);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  border-right: 1px solid rgba(15, 15, 20, 0.09);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.65);
+}
+
+.veltro-shell[data-theme="nokta-dark"] .deck-thumbs-panel {
+  background: rgba(20, 20, 24, 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-thumbs-header {
+  border-bottom-color: rgba(15, 15, 20, 0.08);
+}
+
+.veltro-shell[data-theme="nokta-dark"] .deck-thumbs-header {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-thumb-item,
+.veltro-shell[data-theme="nokta-dark"] .deck-thumb-item {
+  border-radius: 8px;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-thumb-item.is-active,
+.veltro-shell[data-theme="nokta-dark"] .deck-thumb-item.is-active {
+  background-color: var(--veltro-accent-soft);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-thumb-preview-box,
+.veltro-shell[data-theme="nokta-dark"] .deck-thumb-preview-box {
+  border-radius: 6px;
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-thumb-item.is-active .deck-thumb-preview-box,
+.veltro-shell[data-theme="nokta-dark"] .deck-thumb-item.is-active .deck-thumb-preview-box {
+  border-radius: 6px;
+  border-color: var(--veltro-accent);
+  box-shadow: 0 0 0 2px var(--veltro-accent-soft), 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-thumb-actions,
+.veltro-shell[data-theme="nokta-dark"] .deck-thumb-actions {
+  border-radius: 5px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-notes-panel {
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  border-top: 1px solid rgba(15, 15, 20, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.veltro-shell[data-theme="nokta-dark"] .deck-notes-panel {
+  background: rgba(20, 20, 24, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-notes-header {
+  border-bottom-color: rgba(15, 15, 20, 0.07);
+}
+
+.veltro-shell[data-theme="nokta-dark"] .deck-notes-header {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.veltro-shell[data-theme="nokta-light"] .deck-notes-textarea,
+.veltro-shell[data-theme="nokta-dark"] .deck-notes-textarea {
+  background-color: transparent;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .veltro-shell[data-theme="nokta-light"] .deck-thumbs-panel,
+  .veltro-shell[data-theme="nokta-light"] .deck-notes-panel {
+    background: #ffffff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .veltro-shell[data-theme="nokta-dark"] .deck-thumbs-panel,
+  .veltro-shell[data-theme="nokta-dark"] .deck-notes-panel {
+    background: #141418;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* Print Layout — One Slide Per Page */

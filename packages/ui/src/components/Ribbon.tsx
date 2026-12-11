@@ -224,10 +224,23 @@ export function RibbonDropdown({
         aria-expanded={open}
       >
         {icon ? <span className="veltro-ribbon-btn-icon">{icon}</span> : null}
-        {size !== "icon" && label ? <span className="veltro-ribbon-btn-label">{label}</span> : null}
-        <span className="veltro-dropdown-chevron" aria-hidden="true">
-          <ChevronDown size={12} strokeWidth={1.5} />
-        </span>
+        {size === "lg" ? (
+          <span className="veltro-ribbon-btn-label-row">
+            {label ? <span className="veltro-ribbon-btn-label">{label}</span> : null}
+            <span className="veltro-dropdown-chevron" aria-hidden="true">
+              <ChevronDown size={11} strokeWidth={1.5} />
+            </span>
+          </span>
+        ) : (
+          <>
+            {size !== "icon" && label ? (
+              <span className="veltro-ribbon-btn-label">{label}</span>
+            ) : null}
+            <span className="veltro-dropdown-chevron" aria-hidden="true">
+              <ChevronDown size={size === "icon" ? 10 : 12} strokeWidth={1.5} />
+            </span>
+          </>
+        )}
       </button>
 
       {open ? (

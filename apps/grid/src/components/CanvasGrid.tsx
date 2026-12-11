@@ -7,6 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import { isDarkTheme, type ThemeMode } from "@veltro/ui";
 import {
   cellKey,
   colToLetters,
@@ -21,6 +22,86 @@ import {
   type SheetMeta,
 } from "../types/grid.ts";
 
+const CANVAS_PALETTES: Record<
+  ThemeMode,
+  {
+    sheetBg: string;
+    gridLine: string;
+    headerBg: string;
+    headerBorder: string;
+    headerText: string;
+    headerActiveBg: string;
+    headerActiveText: string;
+    accent: string;
+    selFill: string;
+    cellText: string;
+    errorText: string;
+    freezeLine: string;
+    filterIcon: string;
+  }
+> = {
+  light: {
+    sheetBg: "#FFFFFF",
+    gridLine: "#E1DFDD",
+    headerBg: "#F3F2F1",
+    headerBorder: "#D2D0CE",
+    headerText: "#323130",
+    headerActiveBg: "#E8F5EC",
+    headerActiveText: "#107C41",
+    accent: "#107C41",
+    selFill: "rgba(16, 124, 65, 0.08)",
+    cellText: "#242424",
+    errorText: "#C42B1C",
+    freezeLine: "#8A8886",
+    filterIcon: "#605E5C",
+  },
+  dark: {
+    sheetBg: "#202020",
+    gridLine: "#333333",
+    headerBg: "#292929",
+    headerBorder: "#3A3A3A",
+    headerText: "#D1D1D1",
+    headerActiveBg: "#233B2E",
+    headerActiveText: "#34D399",
+    accent: "#21A366",
+    selFill: "rgba(33, 163, 102, 0.14)",
+    cellText: "#F3F2F1",
+    errorText: "#F87171",
+    freezeLine: "#6B6B6B",
+    filterIcon: "#B3B3B3",
+  },
+  "nokta-light": {
+    sheetBg: "#FFFFFF",
+    gridLine: "#E6E7EC",
+    headerBg: "#F4F4F6",
+    headerBorder: "#DCDDE3",
+    headerText: "#3F3F46",
+    headerActiveBg: "#DCFCE7",
+    headerActiveText: "#047857",
+    accent: "#047857",
+    selFill: "rgba(4, 120, 87, 0.1)",
+    cellText: "#111113",
+    errorText: "#DC2626",
+    freezeLine: "#8A8A94",
+    filterIcon: "#686872",
+  },
+  "nokta-dark": {
+    sheetBg: "#0D0E13",
+    gridLine: "#1E202A",
+    headerBg: "#141418",
+    headerBorder: "#262834",
+    headerText: "#D4D4DC",
+    headerActiveBg: "rgba(16, 185, 129, 0.18)",
+    headerActiveText: "#34D399",
+    accent: "#10B981",
+    selFill: "rgba(16, 185, 129, 0.16)",
+    cellText: "#F4F4F5",
+    errorText: "#EF4444",
+    freezeLine: "#676873",
+    filterIcon: "#8F909B",
+  },
+};
+
 const ROW_HEADER_W = 50;
 const COL_HEADER_H = 26;
 
@@ -34,7 +115,7 @@ export interface CanvasGridProps {
   editDraft: string;
   showGridlines: boolean;
   zoom: number;
-  theme: "light" | "dark";
+  theme: ThemeMode;
   onSelectChange: (active: { row: number; col: number }, range: CellRange) => void;
   onStartEdit: (row: number, col: number, initialText?: string) => void;
   onEditDraftChange: (value: string) => void;
@@ -389,22 +470,8 @@ export function CanvasGrid({
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const isDark = theme === "dark";
-      const colors = {
-        sheetBg: isDark ? "#202020" : "#FFFFFF",
-        gridLine: isDark ? "#333333" : "#E1DFDD",
-        headerBg: isDark ? "#292929" : "#F3F2F1",
-        headerBorder: isDark ? "#3A3A3A" : "#D2D0CE",
-        headerText: isDark ? "#D1D1D1" : "#323130",
-        headerActiveBg: isDark ? "#233B2E" : "#E8F5EC",
-        headerActiveText: isDark ? "#34D399" : "#107C41",
-        accent: isDark ? "#21A366" : "#107C41",
-        selFill: isDark ? "rgba(33, 163, 102, 0.14)" : "rgba(16, 124, 65, 0.08)",
-        cellText: isDark ? "#F3F2F1" : "#242424",
-        errorText: isDark ? "#F87171" : "#C42B1C",
-        freezeLine: isDark ? "#6B6B6B" : "#8A8886",
-        filterIcon: isDark ? "#B3B3B3" : "#605E5C",
-      };
+      const isDark = isDarkTheme(theme);
+      const colors = CANVAS_PALETTES[theme];
 
       ctx.fillStyle = colors.sheetBg;
       ctx.fillRect(0, 0, w, h);
@@ -514,6 +581,12 @@ export function CanvasGrid({
               }
             }
 
+            const af = sheetMeta.active_filter;
+            const hasFilterButton = Boolean(
+              af && r === af.header_row && c >= af.start_col && c <= af.end_col
+            );
+            const filterReserveW = hasFilterButton ? 18 : 0;
+
             // Cell text
             if (cell && cell.display !== "") {
               const fSize = Math.max(8, Math.round((cell.style.font_size || 11) * scale * 1.15));
@@ -534,7 +607,12 @@ export function CanvasGrid({
               const padX = Math.round(6 * scale);
               ctx.save();
               ctx.beginPath();
-              ctx.rect(cx + 1, ry + 1, Math.max(0, drawW - 2), Math.max(0, drawH - 2));
+              ctx.rect(
+                cx + 1,
+                ry + 1,
+                Math.max(0, drawW - 2 - filterReserveW),
+                Math.max(0, drawH - 2)
+              );
               ctx.clip();
 
               ctx.textBaseline = "middle";
@@ -542,10 +620,10 @@ export function CanvasGrid({
               let textX = cx + padX;
               if (align === "Center") {
                 ctx.textAlign = "center";
-                textX = cx + drawW / 2;
+                textX = cx + Math.max(0, drawW - filterReserveW) / 2;
               } else if (align === "Right") {
                 ctx.textAlign = "right";
-                textX = cx + drawW - padX;
+                textX = cx + drawW - padX - filterReserveW;
               } else {
                 ctx.textAlign = "left";
               }
@@ -567,8 +645,7 @@ export function CanvasGrid({
             }
 
             // Active Filter button on header row
-            const af = sheetMeta.active_filter;
-            if (af && r === af.header_row && c >= af.start_col && c <= af.end_col) {
+            if (hasFilterButton && af) {
               const btnSize = 14;
               const bx = cx + drawW - btnSize - 3;
               const by = ry + (drawH - btnSize) / 2;

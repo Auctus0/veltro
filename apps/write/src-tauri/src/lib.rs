@@ -4,7 +4,8 @@ use std::process::Command;
 use thiserror::Error;
 use veltro_core::{
     AppId, AppSettings, AtomicWriter, CoreError, RecentFileEntry, RecentFilesStore,
-    RecoveryManager, RecoverySnapshot, VeltroPaths,
+    RecoveryManager, RecoverySnapshot, VeltroPaths, open_windows_default_apps_settings,
+    register_current_exe_associations,
 };
 use veltro_ooxml::{OoxmlError, PageSetup, WordDocument, read_docx, write_docx_bytes};
 use veltro_pdf::{PdfError, export_document_pdf};
@@ -257,6 +258,17 @@ fn open_new_window(file_path: Option<String>) -> CmdResult<()> {
     Ok(())
 }
 
+#[tauri::command]
+fn register_file_associations() -> CmdResult<String> {
+    register_current_exe_associations(AppId::Write)
+        .map_err(|e| WriteBackendError::Core(e).to_string())
+}
+
+#[tauri::command]
+fn open_default_apps_settings() -> CmdResult<()> {
+    open_windows_default_apps_settings().map_err(|e| WriteBackendError::Core(e).to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -277,6 +289,8 @@ pub fn run() {
             check_recovery,
             clear_recovery,
             open_new_window,
+            register_file_associations,
+            open_default_apps_settings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Veltro Write");

@@ -1,3 +1,5 @@
+import type { ThemeMode } from "@veltro/ui";
+
 export type PageSize = "A4" | "Letter";
 
 export type Orientation = "Portrait" | "Landscape";
@@ -82,7 +84,7 @@ export interface RecentFileEntry {
 }
 
 export interface AppSettings {
-  theme: "light" | "dark";
+  theme: ThemeMode;
   ribbon_collapsed: boolean;
   autosave_interval_secs: number;
 }

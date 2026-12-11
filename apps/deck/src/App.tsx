@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AppShell,
   FileBackstage,
+  getNextTheme,
   ToastProvider,
   useShortcuts,
   useTheme,
   useToast,
+  type ThemeMode,
 } from "@veltro/ui";
 import { AppWindow, Play } from "lucide-react";
 import { buildDeckRibbonTabs } from "./components/DeckRibbon.tsx";
@@ -28,6 +30,7 @@ import {
   pickExportPdfPath,
   pickOpenPptxPath,
   pickSavePptxPath,
+  registerFileAssociations,
   removeRecentFile,
   savePptx,
   saveRecovery,
@@ -131,6 +134,7 @@ function DeckWorkspace() {
   const [presenterStartIndex, setPresenterStartIndex] = useState<number | null>(null);
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>([]);
   const [recoverySnapshot, setRecoverySnapshot] = useState<RecoverySnapshot | null>(null);
+  const [defaultAppStatus, setDefaultAppStatus] = useState<string>("");
 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const presRef = useRef<Presentation>(presentation);
@@ -313,7 +317,7 @@ function DeckWorkspace() {
   }, [autosaveSecs, currentPath, docId, documentTitle, isDirty]);
 
   const handleThemeChange = useCallback(
-    (nextTheme: "light" | "dark") => {
+    (nextTheme: ThemeMode) => {
       setTheme(nextTheme);
       void saveSettings({
         theme: nextTheme,
@@ -1117,6 +1121,7 @@ function DeckWorkspace() {
   const ribbonTabs = useMemo(
     () =>
       buildDeckRibbonTabs({
+        theme,
         activeSlideIndex,
         slideCount: presentation.slides.length,
         aspectRatio: presentation.aspect_ratio,
@@ -1167,6 +1172,7 @@ function DeckWorkspace() {
       presentation.slides.length,
       presentation.theme_id,
       selectedElement,
+      theme,
     ]
   );
 
@@ -1200,7 +1206,7 @@ function DeckWorkspace() {
         documentTitle={documentTitle}
         isDirty={isDirty}
         theme={theme}
-        onToggleTheme={() => handleThemeChange(theme === "light" ? "dark" : "light")}
+        onToggleTheme={() => handleThemeChange(getNextTheme(theme))}
         onSave={() => void handleSave()}
         onUndo={handleUndo}
         canUndo={past.length > 0}
@@ -1262,6 +1268,19 @@ function DeckWorkspace() {
             onSaveAs={() => void handleSaveAs()}
             onExportPdf={() => void handleExportPdf()}
             onPrint={handlePrint}
+            defaultAppStatus={defaultAppStatus || undefined}
+            onSetDefaultApp={() => {
+              void registerFileAssociations().then((res) => {
+                setDefaultAppStatus(
+                  res.registered ? "Varsayılan olarak ayarlandı" : "Masaüstü modunda etkin"
+                );
+                showToast({
+                  title: res.registered ? "Varsayılan Uygulama Güncellendi" : "Bilgi",
+                  message: res.message,
+                  variant: res.registered ? "success" : "info",
+                });
+              });
+            }}
             extraActions={[
               {
                 id: "new-window",

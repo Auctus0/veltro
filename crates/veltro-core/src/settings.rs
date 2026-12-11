@@ -13,11 +13,14 @@ pub const DEFAULT_AUTOSAVE_INTERVAL_SECS: u64 = 30;
 
 /// UI color theme shared across Veltro desktop apps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum Theme {
     #[default]
     Light,
     Dark,
+    #[serde(alias = "nokta")]
+    NoktaLight,
+    NoktaDark,
 }
 
 /// Shared desktop settings across Write, Grid, and Deck.

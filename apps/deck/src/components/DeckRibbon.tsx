@@ -29,11 +29,13 @@ import {
   ColorPicker,
   FontPicker,
   FontSizePicker,
+  isDarkTheme,
   RibbonButton,
   RibbonDivider,
   RibbonDropdown,
   RibbonGroup,
   type RibbonTab,
+  type ThemeMode,
 } from "@veltro/ui";
 import {
   DECK_THEMES,
@@ -47,6 +49,7 @@ import {
 } from "../types/presentation.ts";
 
 export interface BuildDeckRibbonOptions {
+  theme?: ThemeMode;
   activeSlideIndex: number;
   slideCount: number;
   aspectRatio: AspectRatio;
@@ -138,6 +141,10 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
   const currentFill = getElementFill(opts.selectedElement);
   const currentStroke = getElementStroke(opts.selectedElement);
   const currentTextColor = textStyle?.color ?? "#242424";
+  const indicatorTextColor =
+    isDarkTheme(opts.theme ?? "light") && currentTextColor.toLowerCase() === "#242424"
+      ? "#F3F2F1"
+      : currentTextColor;
 
   return [
     {
@@ -251,7 +258,7 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
                       <span className="deck-color-letter">A</span>
                       <span
                         className="deck-color-bar"
-                        style={{ backgroundColor: currentTextColor }}
+                        style={{ backgroundColor: indicatorTextColor }}
                       />
                     </span>
                   }

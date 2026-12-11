@@ -93,6 +93,30 @@ fn settings_defaults_partial_and_roundtrip() {
     assert_eq!(partial.theme, Theme::Dark);
     assert!(!partial.ribbon_collapsed);
     assert_eq!(partial.autosave_interval_secs, 30);
+
+    // Roundtrip all Theme variants (kebab-case) and verify "nokta" alias.
+    for (theme, expected_json) in [
+        (Theme::Light, r#""light""#),
+        (Theme::Dark, r#""dark""#),
+        (Theme::NoktaLight, r#""nokta-light""#),
+        (Theme::NoktaDark, r#""nokta-dark""#),
+    ] {
+        assert_eq!(serde_json::to_string(&theme).unwrap(), expected_json);
+        assert_eq!(serde_json::from_str::<Theme>(expected_json).unwrap(), theme);
+
+        let settings = AppSettings {
+            theme,
+            ribbon_collapsed: false,
+            autosave_interval_secs: DEFAULT_AUTOSAVE_INTERVAL_SECS,
+        };
+        settings.save_to_paths(&paths).unwrap();
+        let reloaded = AppSettings::load_from_paths(&paths).unwrap();
+        assert_eq!(reloaded, settings);
+    }
+
+    AtomicWriter::write_str(paths.settings_path(), r#"{"theme":"nokta"}"#).unwrap();
+    let aliased = AppSettings::load_from_paths(&paths).unwrap();
+    assert_eq!(aliased.theme, Theme::NoktaLight);
 }
 
 #[test]
@@ -238,4 +262,89 @@ fn recovery_manager_save_list_load_remove_clear() {
     assert_eq!(mgr.clear(AppId::Write).unwrap(), 1);
     assert!(mgr.list(AppId::Write).unwrap().is_empty());
     assert_eq!(mgr.list(AppId::Deck).unwrap().len(), 1);
+}
+
+#[test]
+fn windows_assoc_formatting_strips_extended_prefix_and_quotes_paths() {
+    let exe = Path::new(r"\\?\C:\Users\PC\AppData\Local\Veltro Write\veltro-write.exe");
+    assert_eq!(
+        format_default_icon_value(exe).unwrap(),
+        r#""C:\Users\PC\AppData\Local\Veltro Write\veltro-write.exe",0"#
+    );
+    assert_eq!(
+        format_open_command(exe).unwrap(),
+        r#""C:\Users\PC\AppData\Local\Veltro Write\veltro-write.exe" "%1""#
+    );
+    assert!(format_default_icon_value(Path::new("   ")).is_err());
+    assert!(format_open_command(Path::new("")).is_err());
+}
+
+#[test]
+fn windows_assoc_plan_covers_all_apps_progids_and_capabilities() {
+    let write_plan =
+        build_association_plan(AppId::Write, Path::new(r"C:\Apps\veltro-write.exe")).unwrap();
+    assert_eq!(write_plan.profile.application_name, "Veltro Write");
+    assert!(write_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\RegisteredApplications"
+            && w.value_name.as_deref() == Some("Veltro Write")
+            && w.data == r"Software\Veltro\Write\Capabilities"
+    }));
+    assert!(write_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\Veltro.Write.docx"
+            && w.value_name.is_none()
+            && w.data == "Veltro Write Belgesi"
+    }));
+    assert!(write_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\Veltro.Write.docx"
+            && w.value_name.as_deref() == Some("FriendlyTypeName")
+            && w.data == "Veltro Write Belgesi"
+    }));
+    assert!(write_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\Veltro.Write.docx\DefaultIcon"
+            && w.data == r#""C:\Apps\veltro-write.exe",0"#
+    }));
+    assert!(write_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\Veltro.Write.docx\shell\open\command"
+            && w.data == r#""C:\Apps\veltro-write.exe" "%1""#
+    }));
+    assert!(write_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\.docx"
+            && w.value_name.is_none()
+            && w.data == "Veltro.Write.docx"
+    }));
+    assert!(write_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\.docx\OpenWithProgids"
+            && w.value_name.as_deref() == Some("Veltro.Write.docx")
+            && w.data.is_empty()
+    }));
+
+    let grid_plan =
+        build_association_plan(AppId::Grid, Path::new(r"C:\Apps\veltro-grid.exe")).unwrap();
+    assert_eq!(grid_plan.profile.associations.len(), 2);
+    assert!(grid_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Veltro\Grid\Capabilities\FileAssociations"
+            && w.value_name.as_deref() == Some(".xlsx")
+            && w.data == "Veltro.Grid.xlsx"
+    }));
+    assert!(grid_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Veltro\Grid\Capabilities\FileAssociations"
+            && w.value_name.as_deref() == Some(".csv")
+            && w.data == "Veltro.Grid.csv"
+    }));
+    assert!(grid_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\Veltro.Grid.csv"
+            && w.data == "Veltro Grid CSV Dosyası"
+    }));
+
+    let deck_plan =
+        build_association_plan(AppId::Deck, Path::new(r"C:\Apps\veltro-deck.exe")).unwrap();
+    assert!(deck_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\Veltro.Deck.pptx"
+            && w.data == "Veltro Deck Sunumu"
+    }));
+    assert!(deck_plan.writes.iter().any(|w| {
+        w.subkey == r"Software\Classes\.pptx"
+            && w.value_name.is_none()
+            && w.data == "Veltro.Deck.pptx"
+    }));
 }

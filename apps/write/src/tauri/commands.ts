@@ -192,3 +192,34 @@ export async function pickExportPdfPath(defaultName = "Adsız Belge.pdf"): Promi
   });
   return typeof selected === "string" ? selected : null;
 }
+
+export interface FileAssociationResult {
+  supported: boolean;
+  registered: boolean;
+  message: string;
+}
+
+export async function registerFileAssociations(): Promise<FileAssociationResult> {
+  if (!isTauriRuntime()) {
+    return {
+      supported: false,
+      registered: false,
+      message: "Varsayılan uygulama kaydı yalnızca masaüstü uygulamasında desteklenir.",
+    };
+  }
+  try {
+    await invoke<unknown>("register_file_associations");
+    return {
+      supported: true,
+      registered: true,
+      message: "Veltro Write, .docx dosyaları için varsayılan uygulama olarak ayarlandı.",
+    };
+  } catch (err) {
+    return {
+      supported: false,
+      registered: false,
+      message:
+        err instanceof Error ? err.message : "Dosya ilişkilendirmesi şu anda kullanılamıyor.",
+    };
+  }
+}

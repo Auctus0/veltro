@@ -1,3 +1,5 @@
+import type { ThemeMode } from "@veltro/ui";
+
 export type AspectRatio = "Ratio16x9" | "Ratio4x3";
 
 export type SlideLayout =
@@ -97,7 +99,7 @@ export interface RecentFileEntry {
 }
 
 export interface AppSettings {
-  theme: "light" | "dark";
+  theme: ThemeMode;
   ribbon_collapsed: boolean;
   autosave_interval_secs: number;
 }
@@ -182,6 +184,26 @@ export const DECK_THEMES: DeckThemePreset[] = [
     accentColor: "#C43E1C",
     surfaceColor: "#521C22",
     borderColor: "#702A31",
+  },
+  {
+    id: "nokta-cam",
+    name: "Nokta Cam",
+    backgroundColor: "#F4F4F6",
+    titleColor: "#111113",
+    bodyColor: "#686872",
+    accentColor: "#0A6CFF",
+    surfaceColor: "#FFFFFF",
+    borderColor: "#D4D4DC",
+  },
+  {
+    id: "nokta-obsidyen",
+    name: "Nokta Obsidyen",
+    backgroundColor: "#09090B",
+    titleColor: "#F4F4F5",
+    bodyColor: "#8F909B",
+    accentColor: "#3B82F6",
+    surfaceColor: "#141418",
+    borderColor: "#27272E",
   },
 ];
 

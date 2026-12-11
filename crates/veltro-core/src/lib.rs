@@ -8,6 +8,7 @@ pub mod paths;
 pub mod recent;
 pub mod recovery;
 pub mod settings;
+pub mod windows_assoc;
 
 pub use app_id::AppId;
 pub use atomic::AtomicWriter;
@@ -18,6 +19,12 @@ pub use recent::{
 };
 pub use recovery::{RecoveryManager, RecoverySnapshot};
 pub use settings::{AppSettings, DEFAULT_AUTOSAVE_INTERVAL_SECS, Theme};
+pub use windows_assoc::{
+    AppAssociationProfile, AssociationPlan, FileAssociationSpec, RegistryValueWrite,
+    app_association_profile, build_association_plan, format_default_icon_value,
+    format_open_command, open_windows_default_apps_settings, register_current_exe_associations,
+    register_windows_file_associations,
+};
 
 /// Returns the crate version string.
 pub fn version() -> &'static str {

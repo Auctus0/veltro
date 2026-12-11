@@ -4,6 +4,7 @@ import {
   ColorPicker,
   FontPicker,
   FontSizePicker,
+  isDarkTheme,
   RibbonButton,
   RibbonDropdown,
   RibbonGroup,
@@ -16,11 +17,11 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
-  Baseline,
   Bold,
   Clipboard,
   Columns2,
   Copy,
+  Droplets,
   File,
   Heading,
   Highlighter,
@@ -39,6 +40,7 @@ import {
   Scissors,
   Search,
   SeparatorHorizontal,
+  Sparkles,
   Strikethrough,
   Sun,
   Table as TableIcon,
@@ -128,7 +130,10 @@ export function buildWriteRibbonTabs({
       ? textStyleAttrs.fontFamily
       : "Segoe UI";
   const currentSize = parsePtValue(textStyleAttrs.fontSize);
-  const currentColor = typeof textStyleAttrs.color === "string" ? textStyleAttrs.color : "#242424";
+  const rawColor = typeof textStyleAttrs.color === "string" ? textStyleAttrs.color : null;
+  const currentColor = rawColor ?? "#242424";
+  const indicatorColor =
+    isDarkTheme(theme) && currentColor.toLowerCase() === "#242424" ? "#F3F2F1" : currentColor;
   const currentHighlight = typeof highlightAttrs.color === "string" ? highlightAttrs.color : null;
 
   const activeHeading = ([1, 2, 3, 4, 5, 6] as const).find((level) =>
@@ -273,10 +278,10 @@ export function buildWriteRibbonTabs({
                   size="icon"
                   icon={
                     <span className="write-color-btn-icon">
-                      <Baseline size={14} strokeWidth={1.5} />
+                      <span className="write-color-letter">A</span>
                       <span
                         className="write-color-bar"
-                        style={{ backgroundColor: currentColor || "#242424" }}
+                        style={{ backgroundColor: indicatorColor }}
                       />
                     </span>
                   }
@@ -634,22 +639,44 @@ export function buildWriteRibbonTabs({
           </RibbonGroup>
 
           <RibbonGroup label="Tema">
-            <RibbonButton
-              size="lg"
-              icon={<Sun size={16} strokeWidth={1.5} />}
-              label="Açık"
-              tooltip="Açık Tema"
-              active={theme === "light"}
-              onClick={() => onThemeChange("light")}
-            />
-            <RibbonButton
-              size="lg"
-              icon={<Moon size={16} strokeWidth={1.5} />}
-              label="Koyu"
-              tooltip="Koyu Tema"
-              active={theme === "dark"}
-              onClick={() => onThemeChange("dark")}
-            />
+            <div className="write-ribbon-stack">
+              <div className="write-ribbon-row">
+                <RibbonButton
+                  size="sm"
+                  icon={<Sun size={14} strokeWidth={1.5} />}
+                  label="Açık"
+                  tooltip="Açık Tema"
+                  active={theme === "light"}
+                  onClick={() => onThemeChange("light")}
+                />
+                <RibbonButton
+                  size="sm"
+                  icon={<Moon size={14} strokeWidth={1.5} />}
+                  label="Koyu"
+                  tooltip="Koyu Tema"
+                  active={theme === "dark"}
+                  onClick={() => onThemeChange("dark")}
+                />
+              </div>
+              <div className="write-ribbon-row">
+                <RibbonButton
+                  size="sm"
+                  icon={<Sparkles size={14} strokeWidth={1.5} />}
+                  label="Nokta Cam"
+                  tooltip="Nokta Cam Teması"
+                  active={theme === "nokta-light"}
+                  onClick={() => onThemeChange("nokta-light")}
+                />
+                <RibbonButton
+                  size="sm"
+                  icon={<Droplets size={14} strokeWidth={1.5} />}
+                  label="Nokta Koyu"
+                  tooltip="Nokta Koyu Teması"
+                  active={theme === "nokta-dark"}
+                  onClick={() => onThemeChange("nokta-dark")}
+                />
+              </div>
+            </div>
           </RibbonGroup>
         </>
       ),

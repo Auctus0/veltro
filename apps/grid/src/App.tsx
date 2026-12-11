@@ -12,6 +12,7 @@ import {
   ClipboardCopy,
   ClipboardPaste,
   Columns3,
+  Droplets,
   Eye,
   FileSpreadsheet,
   Filter,
@@ -27,6 +28,7 @@ import {
   Rows3,
   Scissors,
   Snowflake,
+  Sparkles,
   Sun,
   TableProperties,
   Trash2,
@@ -62,7 +64,7 @@ import {
   createDefaultCellStyle,
   formatRangeA1,
   normalizeRange,
-  parseA1,
+  parseRangeA1,
   toA1,
   type CellBorders,
   type CellEdit,
@@ -118,6 +120,7 @@ export default function App() {
 
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>([]);
   const [recoverySnapshot, setRecoverySnapshot] = useState<RecoverySnapshot | null>(null);
+  const [defaultAppStatus, setDefaultAppStatus] = useState<string>("");
   const [selectionStats, setSelectionStats] = useState<SelectionStats>({
     count: 0,
     numeric_count: 0,
@@ -1047,7 +1050,12 @@ export default function App() {
                   />
                   <RibbonButton
                     size="icon"
-                    label="₺"
+                    icon={
+                      <span className="veltro-grid-currency-glyph" aria-hidden="true">
+                        ₺
+                      </span>
+                    }
+                    ariaLabel="Para Birimi (₺)"
                     tooltip="Para Birimi (₺)"
                     onClick={() =>
                       void applyStylePatch({
@@ -1356,12 +1364,40 @@ export default function App() {
             </RibbonGroup>
 
             <RibbonGroup label="Tema">
-              <RibbonButton
-                size="lg"
-                icon={theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
-                label={theme === "light" ? "Koyu Tema" : "Açık Tema"}
-                onClick={toggleTheme}
-              />
+              <div className="veltro-grid-ribbon-stack">
+                <div className="veltro-grid-ribbon-row">
+                  <RibbonButton
+                    size="sm"
+                    icon={<Sun size={14} />}
+                    label="Açık"
+                    active={theme === "light"}
+                    onClick={() => setTheme("light")}
+                  />
+                  <RibbonButton
+                    size="sm"
+                    icon={<Moon size={14} />}
+                    label="Koyu"
+                    active={theme === "dark"}
+                    onClick={() => setTheme("dark")}
+                  />
+                </div>
+                <div className="veltro-grid-ribbon-row">
+                  <RibbonButton
+                    size="sm"
+                    icon={<Sparkles size={14} />}
+                    label="Nokta Cam"
+                    active={theme === "nokta-light"}
+                    onClick={() => setTheme("nokta-light")}
+                  />
+                  <RibbonButton
+                    size="sm"
+                    icon={<Droplets size={14} />}
+                    label="Nokta Koyu"
+                    active={theme === "nokta-dark"}
+                    onClick={() => setTheme("nokta-dark")}
+                  />
+                </div>
+              </div>
             </RibbonGroup>
           </>
         ),
@@ -1376,7 +1412,7 @@ export default function App() {
       showGridlines,
       showFormulaBar,
       theme,
-      toggleTheme,
+      setTheme,
       applyStylePatch,
       applyBorderPreset,
       adjustDecimals,
@@ -1490,19 +1526,14 @@ export default function App() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    const parsed = parseA1(nameBoxDraft);
-                    if (parsed) {
-                      setActiveCell(parsed);
-                      setSelection({
-                        start_row: parsed.row,
-                        start_col: parsed.col,
-                        end_row: parsed.row,
-                        end_col: parsed.col,
-                      });
+                    const range = parseRangeA1(nameBoxDraft);
+                    if (range) {
+                      setActiveCell({ row: range.start_row, col: range.start_col });
+                      setSelection(range);
                     }
                   }
                 }}
-                title="Ad Kutusu (Hücreye gitmek için adres yazıp Enter'a basın)"
+                title="Ad Kutusu (Hücre veya aralık yazıp Enter'a basın, örn: A1:C5)"
                 aria-label="Ad Kutusu"
               />
               <button
@@ -1593,6 +1624,17 @@ export default function App() {
             onSaveAs={() => void handleSaveAs()}
             onExportPdf={() => void handleExportPdf()}
             onPrint={() => window.print()}
+            defaultAppStatus={defaultAppStatus || undefined}
+            onSetDefaultApp={() => {
+              void api.registerFileAssociations().then((res) => {
+                setDefaultAppStatus(res.registered ? "Varsayılan olarak ayarlandı" : "Masaüstü modunda etkin");
+                showToast({
+                  title: res.registered ? "Varsayılan Uygulama Güncellendi" : "Bilgi",
+                  message: res.message,
+                  variant: res.registered ? "success" : "info",
+                });
+              });
+            }}
             extraActions={[
               {
                 id: "import-csv",

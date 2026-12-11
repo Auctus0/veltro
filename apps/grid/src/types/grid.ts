@@ -1,3 +1,5 @@
+import type { ThemeMode } from "@veltro/ui";
+
 export type ValueType = "Empty" | "Number" | "Text" | "Bool" | "Error";
 
 export type HorizontalAlign = "General" | "Left" | "Center" | "Right";
@@ -159,7 +161,7 @@ export interface RecentFileEntry {
 }
 
 export interface AppSettings {
-  theme: "light" | "dark";
+  theme: ThemeMode;
   ribbon_collapsed: boolean;
   autosave_interval_secs: number;
 }
@@ -235,6 +237,43 @@ export function parseA1(ref: string): { row: number; col: number } | null {
     return null;
   }
   return { row: row1 - 1, col };
+}
+
+export function parseRangeA1(ref: string): CellRange | null {
+  const parts = ref.trim().split(":");
+  if (parts.length === 1) {
+    const single = parseA1(parts[0]);
+    if (!single || single.row >= GRID_MAX_ROWS || single.col >= GRID_MAX_COLS) {
+      return null;
+    }
+    return {
+      start_row: single.row,
+      start_col: single.col,
+      end_row: single.row,
+      end_col: single.col,
+    };
+  }
+  if (parts.length === 2) {
+    const start = parseA1(parts[0]);
+    const end = parseA1(parts[1]);
+    if (
+      !start ||
+      !end ||
+      start.row >= GRID_MAX_ROWS ||
+      start.col >= GRID_MAX_COLS ||
+      end.row >= GRID_MAX_ROWS ||
+      end.col >= GRID_MAX_COLS
+    ) {
+      return null;
+    }
+    return normalizeRange({
+      start_row: start.row,
+      start_col: start.col,
+      end_row: end.row,
+      end_col: end.col,
+    });
+  }
+  return null;
 }
 
 export function normalizeRange(range: CellRange): CellRange {

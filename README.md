@@ -28,8 +28,9 @@ office/
 │   ├── grid/                   # @veltro/grid — elektronik tablo uygulaması (React + Tauri v2)
 │   └── deck/                   # @veltro/deck — sunum düzenleyici (React + Tauri v2)
 └── scripts/
-    ├── generate-icons.mjs      # Uygulama simgelerini (.png, .ico) üreten Node.js betiği
-    └── package-windows.ps1     # Taşınabilir .exe ve NSIS kurulum paketlerini derleyen PowerShell betiği
+    ├── generate-icons.mjs                # Uygulama simgelerini (.png, .ico) üreten Node.js betiği
+    ├── register-windows-associations.ps1 # Taşınabilir/kurulu sürümler için Windows HKCU dosya ilişkilendirme betiği
+    └── package-windows.ps1               # Taşınabilir .exe ve NSIS kurulum paketlerini derleyen PowerShell betiği
 ```
 
 ### Crate ve Paket Sorumlulukları
@@ -47,7 +48,7 @@ office/
 - **OOXML Okuma ve Yazma**: `.docx`, `.xlsx` ve `.pptx` dosyaları harici bir çalışma zamanı veya ofis kurulumu gerektirmeden doğrudan Rust tarafında işlenir.
 - **Unicode Türkçe PDF Motoru**: Gömülü TrueType yazı tipi desteğiyle Türkçe karakterler (`ç`, `ğ`, `ı`, `İ`, `ö`, `ş`, `ü`) belgelerde, tablolarda ve slaytlarda kayıpsız dışa aktarılır.
 - **Çökme Kurtarma**: Varsayılan 30 saniye aralıklı otomatik kurtarma kaydı tutar; uygulama açılışında kaydedilmemiş oturumlar için kurtarma seçeneği sunar.
-- **Windows Dosya İlişkilendirmeleri**: NSIS kurulum paketleri `.docx` (Veltro Write), `.xlsx`/`.csv` (Veltro Grid) ve `.pptx` (Veltro Deck) uzantılarını kaydeder; çift tıklamayla gönderilen dosya yolu başlangıçta otomatik yüklenir.
+- **Windows Dosya İlişkilendirmeleri**: NSIS kurulum paketleri (`hooks.nsh`) `.docx` (Veltro Write), `.xlsx`/`.csv` (Veltro Grid) ve `.pptx` (Veltro Deck) uzantılarını `HKCU\Software\Classes` ve `RegisteredApplications` üzerinden kaydedip Masaüstü kısayolları oluşturur. Taşınabilir `.exe` kullanımı veya toplu kayıt için `scripts/register-windows-associations.ps1` betiği (`-Unregister` ile geri alınabilir) ve uygulama içi **Dosya** menüsündeki **"Varsayılan Uygulama Olarak Ayarla"** seçeneği kullanılabilir; çift tıklamayla gönderilen dosya yolu başlangıçta otomatik yüklenir.
 
 ### Veltro Write
 
@@ -118,18 +119,24 @@ powershell -ExecutionPolicy Bypass -File scripts/package-windows.ps1
 
 Betik; `@veltro/ui` paketini ve üç Tauri uygulamasını release profilinde derler, çıktıları `dist/portable/` ve `dist/installers/` dizinlerine kopyalar ve her dosyanın 25 MB sınırının altında olduğunu doğrular.
 
+Taşınabilir veya kurulu uygulamalar için Windows dosya ilişkilendirmelerini ve kısayollarını kaydetme (kaldırmak için `-Unregister` ekleyin):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/register-windows-associations.ps1
+```
+
 ## Derleme Çıktı Boyutları
 
 `scripts/package-windows.ps1` ile ölçülen release derleme çıktıları (`opt-level = "s"`, `lto = "thin"`, `strip = true`, `panic = "abort"`):
 
 | Tür | Dosya | Boyut (MB) | Boyut (Bayt) |
 | --- | --- | --- | --- |
-| Taşınabilir `.exe` | `dist/portable/veltro-write.exe` | 4,81 MB | 5.042.688 |
-| Taşınabilir `.exe` | `dist/portable/veltro-grid.exe` | 5,05 MB | 5.299.712 |
-| Taşınabilir `.exe` | `dist/portable/veltro-deck.exe` | 4,70 MB | 4.925.952 |
-| NSIS Kurulum | `dist/installers/Veltro-Write-Setup.exe` | 1,67 MB | 1.746.460 |
-| NSIS Kurulum | `dist/installers/Veltro-Grid-Setup.exe` | 1,66 MB | 1.738.924 |
-| NSIS Kurulum | `dist/installers/Veltro-Deck-Setup.exe` | 1,54 MB | 1.617.460 |
+| Taşınabilir `.exe` | `dist/portable/veltro-write.exe` | 4,92 MB | 5.154.304 |
+| Taşınabilir `.exe` | `dist/portable/veltro-grid.exe` | 5,16 MB | 5.412.352 |
+| Taşınabilir `.exe` | `dist/portable/veltro-deck.exe` | 4,80 MB | 5.037.568 |
+| NSIS Kurulum | `dist/installers/Veltro-Write-Setup.exe` | 1,78 MB | 1.864.114 |
+| NSIS Kurulum | `dist/installers/Veltro-Grid-Setup.exe` | 1,77 MB | 1.857.077 |
+| NSIS Kurulum | `dist/installers/Veltro-Deck-Setup.exe` | 1,65 MB | 1.733.758 |
 
 ## Temel Klavye Kısayolları
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { GripHorizontal, Pencil, Trash2 } from "lucide-react";
+import { isDarkTheme, isNoktaTheme, type ThemeMode } from "@veltro/ui";
 import type { ChartDataPayload, ChartSpec, ChartType } from "../types/grid.ts";
 
 const CORPORATE_CHART_COLORS = [
@@ -14,7 +15,7 @@ const CORPORATE_CHART_COLORS = [
 export interface ChartOverlayCardProps {
   chart: ChartSpec;
   data: ChartDataPayload | null;
-  theme: "light" | "dark";
+  theme: ThemeMode;
   onUpdate: (next: ChartSpec) => void;
   onDelete: (id: string) => void;
   onEditClick: (chart: ChartSpec) => void;
@@ -171,12 +172,31 @@ function ChartSvgRenderer({
   data: ChartDataPayload | null;
   width: number;
   height: number;
-  theme: "light" | "dark";
+  theme: ThemeMode;
 }) {
-  const isDark = theme === "dark";
-  const textFill = isDark ? "#D1D1D1" : "#444444";
-  const axisStroke = isDark ? "#444444" : "#D2D0CE";
-  const gridStroke = isDark ? "#2F2F2F" : "#EDEBE9";
+  const isDark = isDarkTheme(theme);
+  const isNokta = isNoktaTheme(theme);
+  const textFill = isNokta
+    ? isDark
+      ? "#D4D4DC"
+      : "#3F3F46"
+    : isDark
+      ? "#D1D1D1"
+      : "#444444";
+  const axisStroke = isNokta
+    ? isDark
+      ? "#2E3140"
+      : "#DCDDE3"
+    : isDark
+      ? "#444444"
+      : "#D2D0CE";
+  const gridStroke = isNokta
+    ? isDark
+      ? "#1E202A"
+      : "#E6E7EC"
+    : isDark
+      ? "#2F2F2F"
+      : "#EDEBE9";
 
   if (!data || data.categories.length === 0 || data.series.length === 0) {
     return (
@@ -225,7 +245,13 @@ function ChartSvgRenderer({
     return (
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         {slices.map((s, idx) => (
-          <path key={idx} d={s.d} fill={s.color} stroke={isDark ? "#252525" : "#FFFFFF"} strokeWidth={1.5} />
+          <path
+            key={idx}
+            d={s.d}
+            fill={s.color}
+            stroke={isNokta ? (isDark ? "#141418" : "#FFFFFF") : isDark ? "#252525" : "#FFFFFF"}
+            strokeWidth={1.5}
+          />
         ))}
         {slices.slice(0, 8).map((s, idx) => {
           const ly = 16 + idx * 18;

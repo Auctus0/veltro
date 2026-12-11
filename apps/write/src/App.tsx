@@ -5,6 +5,8 @@ import {
   FileBackstage,
   FindReplaceDialog,
   type FindReplaceMode,
+  getNextTheme,
+  type ThemeMode,
   ToastProvider,
   useShortcuts,
   useTheme,
@@ -37,6 +39,7 @@ import {
   pickExportPdfPath,
   pickOpenDocxPath,
   pickSaveDocxPath,
+  registerFileAssociations,
   removeRecentFile,
   saveDocx,
   saveRecovery,
@@ -101,6 +104,7 @@ function WriteWorkspace() {
 
   const [recentFiles, setRecentFiles] = useState<RecentFileEntry[]>([]);
   const [recoverySnapshot, setRecoverySnapshot] = useState<RecoverySnapshot | null>(null);
+  const [defaultAppStatus, setDefaultAppStatus] = useState<string>("");
 
   const [marginModalOpen, setMarginModalOpen] = useState<boolean>(false);
   const [hfModalOpen, setHfModalOpen] = useState<boolean>(false);
@@ -256,7 +260,7 @@ function WriteWorkspace() {
   }, [autosaveSecs, buildCurrentWordDocument, currentPath, docId, documentTitle, isDirty]);
 
   const handleThemeChange = useCallback(
-    (nextTheme: "light" | "dark") => {
+    (nextTheme: ThemeMode) => {
       setTheme(nextTheme);
       void saveSettings({
         theme: nextTheme,
@@ -675,7 +679,7 @@ function WriteWorkspace() {
         documentTitle={documentTitle}
         isDirty={isDirty}
         theme={theme}
-        onToggleTheme={() => handleThemeChange(theme === "light" ? "dark" : "light")}
+        onToggleTheme={() => handleThemeChange(getNextTheme(theme))}
         onSave={() => void handleSave()}
         onUndo={() => editor?.chain().focus().undo().run()}
         canUndo={Boolean(editor?.can().undo())}
@@ -749,6 +753,19 @@ function WriteWorkspace() {
             onSaveAs={() => void handleSaveAs()}
             onExportPdf={() => void handleExportPdf()}
             onPrint={handlePrint}
+            defaultAppStatus={defaultAppStatus || undefined}
+            onSetDefaultApp={() => {
+              void registerFileAssociations().then((res) => {
+                setDefaultAppStatus(
+                  res.registered ? "Varsayılan olarak ayarlandı" : "Masaüstü modunda etkin"
+                );
+                showToast({
+                  title: res.registered ? "Varsayılan Uygulama Güncellendi" : "Bilgi",
+                  message: res.message,
+                  variant: res.registered ? "success" : "info",
+                });
+              });
+            }}
             extraActions={[
               {
                 id: "new-window",

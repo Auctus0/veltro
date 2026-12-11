@@ -80,14 +80,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--veltro-radius-xs);
   background-color: var(--veltro-accent);
   color: var(--veltro-accent-fg);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.veltro-app-badge-icon--svg {
+  background-color: transparent;
 }
 
 .veltro-qat {
@@ -384,7 +388,7 @@
   color: var(--veltro-accent);
 }
 
-[data-theme="dark"] .veltro-ribbon-btn.is-active {
+:is([data-theme="dark"], [data-theme="nokta-dark"]) .veltro-ribbon-btn.is-active {
   color: var(--veltro-text);
 }
 
@@ -416,6 +420,21 @@
   padding: 0;
 }
 
+.veltro-dropdown .veltro-ribbon-btn--icon {
+  width: auto;
+  min-width: 24px;
+  padding: 0 4px;
+  gap: 2px;
+}
+
+.veltro-ribbon-btn-label-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
 .veltro-ribbon-btn-icon {
   display: inline-flex;
   align-items: center;
@@ -438,6 +457,7 @@
   align-items: center;
   opacity: 0.75;
   margin-left: 1px;
+  line-height: 1;
 }
 
 .veltro-dropdown-popover {
@@ -482,7 +502,7 @@
   font-weight: 600;
 }
 
-[data-theme="dark"] .veltro-dropdown-item.is-selected {
+:is([data-theme="dark"], [data-theme="nokta-dark"]) .veltro-dropdown-item.is-selected {
   color: var(--veltro-text);
 }
 
@@ -774,6 +794,7 @@
   inset: 0;
   z-index: 1000;
   display: flex;
+  overflow: hidden;
   background-color: var(--veltro-surface);
   color: var(--veltro-text);
 }
@@ -854,6 +875,19 @@
   height: 1px;
   margin: 6px 4px;
   background: rgba(255, 255, 255, 0.18);
+}
+
+.veltro-backstage-nav-btn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.veltro-backstage-nav-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.76);
+  line-height: 1.25;
 }
 
 .veltro-backstage-content {
@@ -1069,6 +1103,52 @@
   height: 9px;
   background: #1f1f1f;
   border-bottom: 1px solid #3a3a3a;
+}
+
+.veltro-theme-preview--nokta-light {
+  background: radial-gradient(circle at 20% 20%, rgba(10, 108, 255, 0.16), transparent 55%),
+    linear-gradient(135deg, #eef2f9, #f4f4f6);
+  border-color: rgba(15, 15, 20, 0.14);
+}
+
+.veltro-theme-preview--nokta-light .veltro-theme-preview-bar {
+  display: flex;
+  align-items: center;
+  height: 10px;
+  padding: 0 4px;
+  background: rgba(255, 255, 255, 0.72);
+  border-bottom: 1px solid rgba(15, 15, 20, 0.1);
+  backdrop-filter: blur(6px);
+}
+
+.veltro-theme-preview--nokta-light .veltro-theme-preview-pill {
+  width: 14px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #0a6cff;
+}
+
+.veltro-theme-preview--nokta-dark {
+  background: radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.24), transparent 55%),
+    linear-gradient(180deg, #111118, #09090b);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.veltro-theme-preview--nokta-dark .veltro-theme-preview-bar {
+  display: flex;
+  align-items: center;
+  height: 10px;
+  padding: 0 4px;
+  background: rgba(20, 22, 29, 0.78);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+.veltro-theme-preview--nokta-dark .veltro-theme-preview-pill {
+  width: 14px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #2563eb;
 }
 
 .veltro-doc-info-list {
@@ -1339,7 +1419,7 @@
   color: var(--veltro-accent);
 }
 
-[data-theme="dark"] .veltro-find-tab.is-active {
+:is([data-theme="dark"], [data-theme="nokta-dark"]) .veltro-find-tab.is-active {
   color: var(--veltro-text);
 }
 
@@ -1492,5 +1572,204 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Nokta Liquid Glass Surface & Motion
+   ========================================================================== */
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]).veltro-shell,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-shell,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-workspace,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-content {
+  background-image: var(--veltro-backdrop-gradient);
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-titlebar,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar {
+  backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  box-shadow: var(--veltro-glass-highlight);
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon {
+  background-color: transparent;
+  border-bottom-color: transparent;
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tabbar {
+  align-items: center;
+  padding: 4px 10px 2px 10px;
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn {
+  border-radius: 9999px;
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab {
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab.is-active {
+  background-color: var(--veltro-surface-elevated);
+  border-color: var(--veltro-border);
+  box-shadow: var(--veltro-shadow-xs), var(--veltro-glass-highlight);
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab.is-active::after {
+  display: none;
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-panel {
+  margin: 4px 10px 6px;
+  border-radius: var(--veltro-radius-md);
+  border: 1px solid var(--veltro-border);
+  backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--veltro-glass-blur)) saturate(var(--veltro-glass-saturate));
+  box-shadow: var(--veltro-shadow-sm), var(--veltro-glass-highlight);
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-dropdown-popover,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-modal,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-dialog,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card {
+  border-radius: var(--veltro-radius-lg);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: var(--veltro-shadow-lg), var(--veltro-glass-highlight);
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card {
+  border-radius: var(--veltro-radius-md);
+}
+
+/* Tactile Spring Press Micro-Interaction */
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn,
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease,
+    border-color 140ms ease, box-shadow 140ms ease;
+}
+
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn:active:not(:disabled),
+:is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Accessibility: Reduced Transparency */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="nokta-light"],
+  [data-theme="nokta-light"] {
+    --veltro-surface: rgba(255, 255, 255, 0.96);
+    --veltro-surface-alt: rgba(240, 240, 244, 0.96);
+    --veltro-surface-elevated: rgba(255, 255, 255, 0.98);
+    --veltro-ribbon-bg: rgba(255, 255, 255, 0.96);
+    --veltro-titlebar-bg: rgba(244, 244, 246, 0.96);
+    --veltro-statusbar-bg: rgba(255, 255, 255, 0.96);
+  }
+
+  :root[data-theme="nokta-dark"],
+  [data-theme="nokta-dark"] {
+    --veltro-surface: rgba(20, 22, 29, 0.96);
+    --veltro-surface-alt: rgba(20, 20, 24, 0.96);
+    --veltro-surface-elevated: rgba(24, 26, 34, 0.98);
+    --veltro-ribbon-bg: rgba(16, 16, 22, 0.96);
+    --veltro-titlebar-bg: rgba(9, 9, 11, 0.96);
+    --veltro-statusbar-bg: rgba(16, 16, 22, 0.96);
+  }
+
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-titlebar,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-panel,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-dropdown-popover,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-modal,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-dialog,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card,
+  .veltro-theme-preview--nokta-light .veltro-theme-preview-bar,
+  .veltro-theme-preview--nokta-dark .veltro-theme-preview-bar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab {
+    transition: none;
+  }
+
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-qat-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-file-tab-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-collapse-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar-view-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-zoom-pct-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-theme-card:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-back:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-nav-btn:active:not(:disabled),
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-tab:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Accessibility: Forced Colors */
+@media (forced-colors: active) {
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-titlebar,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-statusbar,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-panel,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-ribbon-tab.is-active,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-dropdown-popover,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-modal,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-find-dialog,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-toast,
+  :is([data-theme="nokta-light"], [data-theme="nokta-dark"]) .veltro-backstage-card {
+    border: 1px solid CanvasText;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
   }
 }

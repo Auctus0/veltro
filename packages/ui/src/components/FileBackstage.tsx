@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import {
   ArrowLeft,
+  CheckCircle2,
   FileDown,
   FilePlus,
   FolderOpen,
@@ -10,6 +11,7 @@ import {
   Trash2,
   FileText,
 } from "lucide-react";
+import { THEME_META, THEME_MODES } from "../theme.ts";
 import type { BackstageAction, RecentFileItem, ThemeMode } from "../types.ts";
 
 export interface FileBackstageProps {
@@ -26,6 +28,9 @@ export interface FileBackstageProps {
   onSaveAs?: () => void;
   onExportPdf?: () => void;
   onPrint?: () => void;
+  onSetDefaultApp?: () => void;
+  defaultAppLabel?: string;
+  defaultAppStatus?: string;
   extraActions?: BackstageAction[];
   extraSlot?: ReactNode;
   recentFiles?: RecentFileItem[];
@@ -50,6 +55,9 @@ export function FileBackstage({
   onSaveAs,
   onExportPdf,
   onPrint,
+  onSetDefaultApp,
+  defaultAppLabel = "Varsayılan Uygulama Olarak Ayarla",
+  defaultAppStatus,
   extraActions,
   extraSlot,
   recentFiles = [],
@@ -184,6 +192,26 @@ export function FileBackstage({
             {extraSlot}
           </>
         ) : null}
+
+        {onSetDefaultApp ? (
+          <>
+            <div className="veltro-backstage-nav-divider" />
+            <button
+              type="button"
+              className="veltro-backstage-nav-btn"
+              onClick={onSetDefaultApp}
+              title={defaultAppStatus || defaultAppLabel}
+            >
+              <CheckCircle2 size={15} strokeWidth={1.5} />
+              <span className="veltro-backstage-nav-btn-text">
+                <span>{defaultAppLabel}</span>
+                {defaultAppStatus ? (
+                  <span className="veltro-backstage-nav-sub">{defaultAppStatus}</span>
+                ) : null}
+              </span>
+            </button>
+          </>
+        ) : null}
       </nav>
 
       <div className="veltro-backstage-content">
@@ -242,29 +270,24 @@ export function FileBackstage({
             <section className="veltro-backstage-card" aria-label="Görünüm Teması">
               <h2 className="veltro-backstage-section-title">Görünüm Teması</h2>
               <div className="veltro-theme-cards">
-                <button
-                  type="button"
-                  className={`veltro-theme-card${theme === "light" ? " is-selected" : ""}`}
-                  onClick={() => onThemeChange("light")}
-                  aria-pressed={theme === "light"}
-                >
-                  <div className="veltro-theme-preview veltro-theme-preview--light">
-                    <div className="veltro-theme-preview-bar" />
-                  </div>
-                  <span>Açık</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`veltro-theme-card${theme === "dark" ? " is-selected" : ""}`}
-                  onClick={() => onThemeChange("dark")}
-                  aria-pressed={theme === "dark"}
-                >
-                  <div className="veltro-theme-preview veltro-theme-preview--dark">
-                    <div className="veltro-theme-preview-bar" />
-                  </div>
-                  <span>Koyu</span>
-                </button>
+                {THEME_MODES.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`veltro-theme-card${theme === mode ? " is-selected" : ""}`}
+                    onClick={() => onThemeChange(mode)}
+                    aria-pressed={theme === mode}
+                  >
+                    <div className={`veltro-theme-preview veltro-theme-preview--${mode}`}>
+                      <div className="veltro-theme-preview-bar">
+                        {mode.startsWith("nokta-") ? (
+                          <span className="veltro-theme-preview-pill" />
+                        ) : null}
+                      </div>
+                    </div>
+                    <span>{THEME_META[mode].label}</span>
+                  </button>
+                ))}
               </div>
             </section>
 

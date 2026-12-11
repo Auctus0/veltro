@@ -23,21 +23,25 @@ export function Ruler({
 
   const ticks = useMemo(() => {
     const items: Array<{ offsetPx: number; isCm: boolean; isHalfCm: boolean; label?: string }> = [];
-    const totalSteps = Math.floor(lengthMm / 2.5);
-    for (let i = 0; i <= totalSteps; i += 1) {
-      const mm = i * 2.5;
-      const isCm = Math.abs(mm % 10) < 0.01;
-      const isHalfCm = !isCm && Math.abs(mm % 5) < 0.01;
-      const cmVal = Math.round(mm / 10);
+    const minStep = Math.ceil(-marginStartMm / 2.5);
+    const maxStep = Math.floor((lengthMm - marginStartMm) / 2.5);
+
+    for (let step = minStep; step <= maxStep; step += 1) {
+      const absMm = marginStartMm + step * 2.5;
+      const isCm = step % 4 === 0;
+      const isHalfCm = !isCm && step % 2 === 0;
+      const cmVal = Math.round(step / 4);
+      const showLabel = isCm && absMm >= 3 && absMm <= lengthMm - 5;
+
       items.push({
-        offsetPx: mm * MM_TO_PX * scale,
+        offsetPx: absMm * MM_TO_PX * scale,
         isCm,
         isHalfCm,
-        label: isCm && cmVal > 0 && mm < lengthMm - 4 ? String(cmVal) : undefined,
+        label: showLabel ? String(cmVal) : undefined,
       });
     }
     return items;
-  }, [lengthMm, scale]);
+  }, [lengthMm, marginStartMm, scale]);
 
   if (orientation === "horizontal") {
     return (
