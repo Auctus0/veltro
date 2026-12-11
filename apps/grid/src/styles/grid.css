@@ -187,6 +187,32 @@ body,
   line-height: 1;
 }
 
+.veltro-grid-color-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+.veltro-grid-color-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 13px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.veltro-grid-color-bar {
+  width: 14px;
+  height: 3px;
+  border-radius: 1px;
+  border: 1px solid var(--veltro-border-strong);
+}
+
 /* Formula Bar */
 .veltro-formula-bar {
   display: flex;

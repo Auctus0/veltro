@@ -142,6 +142,7 @@ const SlideThumbnailItem = memo(function SlideThumbnailItem({
               <SlideElementRenderer
                 element={element}
                 darkCanvasPreview={darkCanvasPreview}
+                surfaceBg={thumbBg}
               />
             </div>
           ))}

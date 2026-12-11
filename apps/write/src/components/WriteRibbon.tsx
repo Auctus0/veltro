@@ -5,6 +5,8 @@ import {
   FontPicker,
   FontSizePicker,
   isDarkTheme,
+  mapHighlightForDarkCanvas,
+  mapTextForDarkCanvas,
   RibbonButton,
   RibbonDropdown,
   RibbonGroup,
@@ -149,10 +151,15 @@ export function buildWriteRibbonTabs({
       : "Segoe UI";
   const currentSize = parsePtValue(textStyleAttrs.fontSize);
   const rawColor = typeof textStyleAttrs.color === "string" ? textStyleAttrs.color : null;
-  const currentColor = rawColor ?? "#242424";
-  const indicatorColor =
-    isDarkTheme(theme) && currentColor.toLowerCase() === "#242424" ? "#F3F2F1" : currentColor;
+  const isDarkCanvas = isDarkTheme(theme) && darkCanvas;
+  const darkSurfaceBg = theme === "cam-dark" ? "#1C1E24" : "#252525";
+  const indicatorColor = isDarkCanvas
+    ? mapTextForDarkCanvas(rawColor, darkSurfaceBg)
+    : (rawColor ?? "#242424");
   const currentHighlight = typeof highlightAttrs.color === "string" ? highlightAttrs.color : null;
+  const indicatorHighlight = isDarkCanvas
+    ? mapHighlightForDarkCanvas(currentHighlight || "#FFF1A8", darkSurfaceBg)
+    : (currentHighlight || "#FFF1A8");
 
   const activeHeading = ([1, 2, 3, 4, 5, 6] as const).find((level) =>
     editor?.isActive("heading", { level })
@@ -329,8 +336,9 @@ export function buildWriteRibbonTabs({
                 >
                   {(close) => (
                     <ColorPicker
-                      value={currentColor}
-                      noColorLabel="Varsayılan Renk"
+                      value={rawColor}
+                      noColorLabel="Otomatik"
+                      darkCanvasNotice={isDarkCanvas}
                       onChange={(color) => {
                         if (color) {
                           editor?.chain().focus().setColor(color).run();
@@ -349,7 +357,7 @@ export function buildWriteRibbonTabs({
                       <Highlighter size={14} strokeWidth={1.5} />
                       <span
                         className="write-color-bar"
-                        style={{ backgroundColor: currentHighlight || "#FFF1A8" }}
+                        style={{ backgroundColor: indicatorHighlight }}
                       />
                     </span>
                   }
@@ -361,6 +369,7 @@ export function buildWriteRibbonTabs({
                     <ColorPicker
                       value={currentHighlight}
                       noColorLabel="Vurgu Yok"
+                      darkCanvasNotice={isDarkCanvas}
                       onChange={(color) => {
                         if (color) {
                           editor?.chain().focus().setHighlight({ color }).run();

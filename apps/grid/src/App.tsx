@@ -24,7 +24,6 @@ import {
   Moon,
   MoonStar,
   PaintBucket,
-  Palette,
   Percent,
   PieChart,
   Rows3,
@@ -43,6 +42,8 @@ import {
   FontPicker,
   FontSizePicker,
   isDarkTheme,
+  mapFillForDarkCanvas,
+  mapTextForDarkCanvas,
   RibbonButton,
   RibbonDivider,
   RibbonDropdown,
@@ -846,6 +847,17 @@ export default function App() {
     [activeSheetIdx]
   );
 
+  const isDarkCanvas = isDarkTheme(theme) && darkCanvas;
+  const gridSurfaceBg = theme === "cam-dark" ? "#121418" : "#202020";
+  const gridFillIndicator = activeStyle.fill_color
+    ? isDarkCanvas
+      ? mapFillForDarkCanvas(activeStyle.fill_color, gridSurfaceBg)
+      : activeStyle.fill_color
+    : null;
+  const gridTextIndicatorColor = isDarkCanvas
+    ? mapTextForDarkCanvas(activeStyle.text_color, gridFillIndicator ?? gridSurfaceBg)
+    : (activeStyle.text_color ?? "#242424");
+
   const ribbonTabs: RibbonTab[] = useMemo(
     () => [
       {
@@ -954,6 +966,7 @@ export default function App() {
                       <ColorPicker
                         value={activeStyle.fill_color}
                         noColorLabel="Dolgu Yok"
+                        darkCanvasNotice={isDarkCanvas}
                         onChange={(color) => {
                           void applyStylePatch({ fill_color: color });
                           close();
@@ -963,13 +976,23 @@ export default function App() {
                   </RibbonDropdown>
                   <RibbonDropdown
                     size="icon"
-                    icon={<Palette size={14} />}
+                    icon={
+                      <span className="veltro-grid-color-icon">
+                        <span className="veltro-grid-color-letter">A</span>
+                        <span
+                          className="veltro-grid-color-bar"
+                          style={{ backgroundColor: gridTextIndicatorColor }}
+                        />
+                      </span>
+                    }
+                    ariaLabel="Metin Rengi"
                     tooltip="Metin Rengi"
                   >
                     {(close) => (
                       <ColorPicker
                         value={activeStyle.text_color}
-                        noColorLabel="Otomatik Renk"
+                        noColorLabel="Otomatik"
+                        darkCanvasNotice={isDarkCanvas}
                         onChange={(color) => {
                           void applyStylePatch({ text_color: color });
                           close();
@@ -1470,6 +1493,8 @@ export default function App() {
       theme,
       setTheme,
       darkCanvas,
+      isDarkCanvas,
+      gridTextIndicatorColor,
       setDarkCanvas,
       applyStylePatch,
       applyBorderPreset,

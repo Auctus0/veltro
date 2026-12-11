@@ -1433,6 +1433,14 @@
   background-color: var(--veltro-hover);
 }
 
+.veltro-color-dark-notice {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--veltro-text-muted);
+  text-align: center;
+  padding-top: 2px;
+}
+
 /* --------------------------------------------------------------------------
    Font & Font Size Pickers
    -------------------------------------------------------------------------- */

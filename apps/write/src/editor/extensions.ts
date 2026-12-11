@@ -7,6 +7,11 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import {
+  mapFillForDarkCanvas,
+  mapHighlightForDarkCanvas,
+  mapTextForDarkCanvas,
+} from "@veltro/ui";
 
 export const PAGE_GAP_PX = 24;
 
@@ -1043,6 +1048,154 @@ export function replaceAllSearchMatches(
   return matches.length;
 }
 
+export const darkCanvasColorPluginKey = new PluginKey<DecorationSet>("veltroDarkCanvasColor");
+
+const DARK_WRITE_CAM_BG = "#1C1E24";
+const DARK_WRITE_STD_BG = "#252525";
+const DARK_WRITE_TH_BG = "#2E3036";
+
+function resolveDarkWriteSheetBg(): string {
+  if (typeof document !== "undefined") {
+    const t = document.documentElement.getAttribute("data-theme");
+    if (t === "dark") return DARK_WRITE_STD_BG;
+  }
+  return DARK_WRITE_CAM_BG;
+}
+
+function buildDarkCanvasColorDecorations(
+  doc: Editor["state"]["doc"],
+  sheetBg = resolveDarkWriteSheetBg()
+): DecorationSet {
+  const decos: Decoration[] = [];
+
+  const walk = (
+    node: Editor["state"]["doc"],
+    contentStartPos: number,
+    cellBg: string,
+    cellHasShading: boolean
+  ) => {
+    node.forEach((child, offset) => {
+      const pos = contentStartPos + offset;
+
+      if (child.type.name === "tableCell" || child.type.name === "tableHeader") {
+        const rawBg =
+          typeof child.attrs.backgroundColor === "string" &&
+          child.attrs.backgroundColor.trim()
+            ? child.attrs.backgroundColor.trim()
+            : null;
+
+        let nextCellBg = child.type.name === "tableHeader" ? DARK_WRITE_TH_BG : sheetBg;
+        let nextHasShading = child.type.name === "tableHeader";
+
+        if (rawBg) {
+          const mappedCellBg = mapFillForDarkCanvas(rawBg, sheetBg);
+          decos.push(
+            Decoration.node(pos, pos + child.nodeSize, {
+              "data-veltro-dm-cell-bg": "1",
+              style: `--veltro-dm-cell-bg: ${mappedCellBg};`,
+            })
+          );
+          nextCellBg = mappedCellBg;
+          nextHasShading = true;
+        }
+
+        walk(child, pos + 1, nextCellBg, nextHasShading);
+        return;
+      }
+
+      if (child.isText) {
+        const textStyleMark = child.marks.find((m) => m.type.name === "textStyle");
+        const highlightMark = child.marks.find((m) => m.type.name === "highlight");
+        const linkMark = child.marks.find((m) => m.type.name === "link");
+
+        const rawColor =
+          typeof textStyleMark?.attrs.color === "string" &&
+          textStyleMark.attrs.color.trim()
+            ? textStyleMark.attrs.color.trim()
+            : null;
+
+        let effectiveBg = cellBg;
+        let mappedHl: string | null = null;
+
+        if (highlightMark) {
+          const rawHl =
+            typeof highlightMark.attrs.color === "string" &&
+            highlightMark.attrs.color.trim()
+              ? highlightMark.attrs.color.trim()
+              : "#FFFF00";
+          mappedHl = mapHighlightForDarkCanvas(rawHl, cellBg);
+          effectiveBg = mappedHl;
+        }
+
+        const needsTextMap = Boolean(rawColor || mappedHl || cellHasShading);
+        let mappedColor: string | null = null;
+        if (needsTextMap) {
+          const baseFg = rawColor ?? (linkMark ? "#6CA9F8" : null);
+          mappedColor = mapTextForDarkCanvas(baseFg, effectiveBg);
+        }
+
+        if (mappedHl || mappedColor) {
+          const attrs: Record<string, string> = {};
+          const styleParts: string[] = [];
+          if (mappedHl) {
+            attrs["data-veltro-dm-hl"] = "1";
+            styleParts.push(`--veltro-dm-hl-bg: ${mappedHl}`);
+          }
+          if (mappedColor) {
+            attrs["data-veltro-dm-color"] = "1";
+            styleParts.push(`--veltro-dm-color: ${mappedColor}`);
+          }
+          attrs.style = `${styleParts.join("; ")};`;
+          decos.push(Decoration.inline(pos, pos + child.nodeSize, attrs));
+        }
+        return;
+      }
+
+      if (child.content.size > 0) {
+        walk(child, pos + 1, cellBg, cellHasShading);
+      }
+    });
+  };
+
+  walk(doc, 0, sheetBg, false);
+  return decos.length > 0 ? DecorationSet.create(doc, decos) : DecorationSet.empty;
+}
+
+/**
+ * Display-only ProseMirror decoration plugin that adapts foreground text, highlight,
+ * and table cell shading colors on dark surfaces without ever mutating document marks.
+ */
+export const DarkCanvasColorExtension = Extension.create({
+  name: "darkCanvasColor",
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<DecorationSet>({
+        key: darkCanvasColorPluginKey,
+        state: {
+          init: (_config, state) => buildDarkCanvasColorDecorations(state.doc),
+          apply(tr, prev, _oldState, newState) {
+            if (tr.docChanged || tr.getMeta(darkCanvasColorPluginKey)) {
+              return buildDarkCanvasColorDecorations(newState.doc);
+            }
+            return prev;
+          },
+        },
+        props: {
+          decorations(state) {
+            return darkCanvasColorPluginKey.getState(state) ?? DecorationSet.empty;
+          },
+        },
+      }),
+    ];
+  },
+});
+
+export function refreshDarkCanvasColors(editor: Editor): void {
+  const tr = editor.state.tr.setMeta(darkCanvasColorPluginKey, true);
+  editor.view.dispatch(tr);
+}
+
 export function createWriteExtensions() {
   return [
     StarterKit.configure({
@@ -1084,5 +1237,6 @@ export function createWriteExtensions() {
     PageBreakNode,
     PaginationExtension,
     SearchHighlightExtension,
+    DarkCanvasColorExtension,
   ];
 }

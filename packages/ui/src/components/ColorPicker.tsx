@@ -94,6 +94,7 @@ export interface ColorPickerProps {
   onChange: (color: string | null) => void;
   allowNoColor?: boolean;
   noColorLabel?: string;
+  darkCanvasNotice?: boolean;
 }
 
 function normalizeHex(raw: string): string | null {
@@ -110,6 +111,7 @@ export function ColorPicker({
   onChange,
   allowNoColor = true,
   noColorLabel = "Renk Yok",
+  darkCanvasNotice = false,
 }: ColorPickerProps) {
   const normalizedValue = value ? value.toUpperCase() : "";
   const [hexDraft, setHexDraft] = useState(normalizedValue || "#185ABD");
@@ -213,6 +215,12 @@ export function ColorPicker({
           <Ban size={13} strokeWidth={1.5} />
           <span>{noColorLabel}</span>
         </button>
+      ) : null}
+
+      {darkCanvasNotice ? (
+        <div className="veltro-color-dark-notice">
+          Koyu çalışma alanında renkler okunabilirlik için uyarlanır
+        </div>
       ) : null}
     </div>
   );

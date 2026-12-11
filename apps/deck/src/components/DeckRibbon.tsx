@@ -40,6 +40,7 @@ import {
   FontPicker,
   FontSizePicker,
   isDarkTheme,
+  mapTextForDarkCanvas,
   RibbonButton,
   RibbonDivider,
   RibbonDropdown,
@@ -157,11 +158,12 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
   const hasElement = opts.selectedCount > 0;
   const currentFill = getElementFill(opts.selectedElement);
   const currentStroke = getElementStroke(opts.selectedElement);
-  const currentTextColor = textStyle?.color ?? "#242424";
-  const indicatorTextColor =
-    isDarkTheme(opts.theme ?? "light") && currentTextColor.toLowerCase() === "#242424"
-      ? "#F3F2F1"
-      : currentTextColor;
+  const rawTextColor = textStyle?.color ?? null;
+  const isDarkCanvas = isDarkTheme(opts.theme ?? "light") && opts.darkCanvas;
+  const deckSurfaceBg = opts.theme === "cam-dark" ? "#1B1D24" : "#23252B";
+  const indicatorTextColor = isDarkCanvas
+    ? mapTextForDarkCanvas(rawTextColor, deckSurfaceBg)
+    : (rawTextColor ?? "#242424");
 
   return [
     {
@@ -282,10 +284,12 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
                 >
                   {(close) => (
                     <ColorPicker
-                      value={currentTextColor}
-                      allowNoColor={false}
+                      value={rawTextColor}
+                      allowNoColor
+                      noColorLabel="Otomatik"
+                      darkCanvasNotice={isDarkCanvas}
                       onChange={(color) => {
-                        if (color) opts.onUpdateTextStyle({ color });
+                        opts.onUpdateTextStyle({ color });
                         close();
                       }}
                     />
@@ -337,6 +341,7 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
                     value={currentFill}
                     allowNoColor
                     noColorLabel="Dolgu Yok"
+                    darkCanvasNotice={isDarkCanvas}
                     onChange={(color) => {
                       opts.onUpdateFillColor(color);
                       close();
@@ -364,6 +369,7 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
                     value={currentStroke}
                     allowNoColor
                     noColorLabel="Kenarlık Yok"
+                    darkCanvasNotice={isDarkCanvas}
                     onChange={(color) => {
                       opts.onUpdateStrokeColor(color);
                       close();

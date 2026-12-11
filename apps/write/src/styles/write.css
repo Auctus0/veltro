@@ -713,12 +713,41 @@ body,
     caret-color: #f3f2f1;
   }
 
-  /* Default document ink stored as an explicit mark color follows the page ink on screen. */
+  /* Display-layer perceptual color adaptation (never mutates marks or print/export output) */
   :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
     .write-tiptap-root
     .ProseMirror
-    :is([style*="color: #242424" i], [style*="color:#242424" i], [style*="color: rgb(36, 36, 36)"]) {
-    color: inherit !important;
+    [data-veltro-dm-cell-bg] {
+    background-color: var(--veltro-dm-cell-bg) !important;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
+    .write-tiptap-root
+    .ProseMirror
+    mark:has([data-veltro-dm-hl]) {
+    background-color: transparent !important;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
+    .write-tiptap-root
+    .ProseMirror
+    [data-veltro-dm-hl],
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
+    .write-tiptap-root
+    .ProseMirror
+    [data-veltro-dm-hl] mark {
+    background-color: var(--veltro-dm-hl-bg) !important;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
+    .write-tiptap-root
+    .ProseMirror
+    [data-veltro-dm-color],
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
+    .write-tiptap-root
+    .ProseMirror
+    [data-veltro-dm-color] [style*="color" i] {
+    color: var(--veltro-dm-color) !important;
   }
 
   :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input,
@@ -740,8 +769,9 @@ body,
     border-top-color: #4d4d4d;
   }
 
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror a,
   :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror a.veltro-link {
-    color: #6ca0e8;
+    color: #6CA9F8;
   }
 
   :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input:hover::placeholder,
@@ -872,8 +902,9 @@ body,
     border-top-color: #c8c6c4 !important;
   }
 
+  .write-tiptap-root .ProseMirror a,
   .write-tiptap-root .ProseMirror a.veltro-link {
-    color: #185abd !important;
+    color: #185ABD !important;
   }
 
   .write-hf-input,

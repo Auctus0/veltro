@@ -3,6 +3,7 @@ import "./styles/ui.css";
 
 export * from "./types.ts";
 export * from "./theme.ts";
+export * from "./darkCanvasColor.ts";
 export * from "./hooks/useShortcuts.ts";
 
 export * from "./components/AppShell.tsx";

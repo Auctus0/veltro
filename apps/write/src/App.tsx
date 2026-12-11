@@ -16,6 +16,7 @@ import {
 import { AppWindow, FileText, Ruler } from "lucide-react";
 import {
   createWriteExtensions,
+  refreshDarkCanvasColors,
   replaceAllSearchMatches,
   replaceCurrentSearchMatch,
   stepSearchMatch,
@@ -178,6 +179,12 @@ function WriteWorkspace() {
       setEditorTick((t) => t + 1);
     },
   });
+
+  useEffect(() => {
+    if (editor) {
+      refreshDarkCanvasColors(editor);
+    }
+  }, [editor, theme, darkCanvas]);
 
   const buildCurrentWordDocument = useCallback((): WordDocument => {
     const json = editor?.getJSON() ?? wordDocumentToTiptap(createDefaultWordDocument());

@@ -603,6 +603,7 @@ export function SlideStage({
                   element={renderElement}
                   interactive
                   darkCanvasPreview={darkCanvasPreview}
+                  surfaceBg={editorSlideBg}
                   isEditingText={isEditing}
                   editingTableCell={
                     editingTableCell?.elementId === element.id

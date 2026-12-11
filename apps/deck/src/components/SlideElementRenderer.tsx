@@ -1,11 +1,17 @@
 import { memo, useEffect, useRef, type CSSProperties } from "react";
+import { mapTextForDarkCanvas } from "@veltro/ui";
 import type { SlideElement, SlideTextStyle, TextAlign } from "../types/presentation.ts";
-import { resolveDarkPreviewTextColor } from "../utils/darkCanvasPreview.ts";
+import {
+  resolveDarkPreviewBorderColor,
+  resolveDarkPreviewFillColor,
+  resolveDarkPreviewTextColor,
+} from "../utils/darkCanvasPreview.ts";
 
 export interface SlideElementRendererProps {
   element: SlideElement;
   interactive?: boolean;
   darkCanvasPreview?: boolean;
+  surfaceBg?: string;
   isEditingText?: boolean;
   editingTableCell?: { row: number; col: number } | null;
   onTextChange?: (nextText: string) => void;
@@ -30,7 +36,7 @@ function alignToCss(align: TextAlign): CSSProperties["textAlign"] {
 function buildTextCss(
   style: SlideTextStyle,
   darkCanvasPreview: boolean,
-  hasOpaqueFill: boolean
+  effectiveBg: string
 ): CSSProperties {
   return {
     fontFamily: style.font_family ?? "Segoe UI",
@@ -38,22 +44,17 @@ function buildTextCss(
     fontWeight: style.bold ? 700 : 400,
     fontStyle: style.italic ? "italic" : "normal",
     textDecoration: style.underline ? "underline" : "none",
-    color: resolveDarkPreviewTextColor(style.color, darkCanvasPreview, hasOpaqueFill),
+    color: resolveDarkPreviewTextColor(style.color, darkCanvasPreview, effectiveBg),
     textAlign: alignToCss(style.align),
     lineHeight: 1.3,
   };
-}
-
-function isOpaqueFill(fill: string | null | undefined): boolean {
-  if (!fill) return false;
-  const normalized = fill.trim().toLowerCase();
-  return normalized !== "" && normalized !== "none" && normalized !== "transparent";
 }
 
 export const SlideElementRenderer = memo(function SlideElementRenderer({
   element,
   interactive = false,
   darkCanvasPreview = false,
+  surfaceBg = "#1B1D24",
   isEditingText = false,
   editingTableCell = null,
   onTextChange,
@@ -75,14 +76,17 @@ export const SlideElementRenderer = memo(function SlideElementRenderer({
 
   if ("TextBox" in kind) {
     const { text, text_style, fill, stroke } = kind.TextBox;
-    const textCss = buildTextCss(text_style, darkCanvasPreview, isOpaqueFill(fill));
+    const displayFill = resolveDarkPreviewFillColor(fill, darkCanvasPreview, surfaceBg);
+    const displayStroke = resolveDarkPreviewBorderColor(stroke, darkCanvasPreview, surfaceBg);
+    const effectiveBg = displayFill ?? surfaceBg;
+    const textCss = buildTextCss(text_style, darkCanvasPreview, effectiveBg);
 
     return (
       <div
         className="deck-el-textbox"
         style={{
-          backgroundColor: fill ?? "transparent",
-          border: stroke ? `1.5px solid ${stroke}` : "none",
+          backgroundColor: displayFill ?? "transparent",
+          border: displayStroke ? `1.5px solid ${displayStroke}` : "none",
         }}
       >
         {interactive && isEditingText ? (
@@ -116,9 +120,12 @@ export const SlideElementRenderer = memo(function SlideElementRenderer({
     const h = Math.max(1, element.height);
     const sw = stroke ? Math.max(1, stroke_width || 1.5) : 0;
     const pad = sw / 2;
-    const textCss = buildTextCss(text_style, darkCanvasPreview, isOpaqueFill(fill));
-    const fillAttr = fill ?? "none";
-    const strokeAttr = stroke ?? "none";
+    const displayFill = resolveDarkPreviewFillColor(fill, darkCanvasPreview, surfaceBg);
+    const displayStroke = resolveDarkPreviewBorderColor(stroke, darkCanvasPreview, surfaceBg);
+    const effectiveBg = displayFill ?? surfaceBg;
+    const textCss = buildTextCss(text_style, darkCanvasPreview, effectiveBg);
+    const fillAttr = displayFill ?? "none";
+    const strokeAttr = displayStroke ?? "none";
 
     return (
       <div className="deck-el-shape">
@@ -193,7 +200,7 @@ export const SlideElementRenderer = memo(function SlideElementRenderer({
               y1={h / 2}
               x2={w - pad}
               y2={h / 2}
-              stroke={stroke ?? fill ?? (darkCanvasPreview ? "#E2E4E9" : "#1E293B")}
+              stroke={displayStroke ?? displayFill ?? (darkCanvasPreview ? "#E2E4E9" : "#1E293B")}
               strokeWidth={Math.max(2, stroke_width || 2)}
               strokeLinecap="round"
             />
@@ -241,9 +248,18 @@ export const SlideElementRenderer = memo(function SlideElementRenderer({
 
   if ("Table" in kind) {
     const { rows, header_fill, cell_fill, text_color } = kind.Table;
-    const headerBg = header_fill ?? "#C43E1C";
-    const bodyBg = cell_fill ?? "#FFFFFF";
-    const fg = text_color ?? "#242424";
+    const rawHeaderBg = header_fill ?? "#C43E1C";
+    const rawBodyBg = cell_fill ?? "#FFFFFF";
+    const rawFg = text_color ?? "#242424";
+    const headerBg =
+      resolveDarkPreviewFillColor(rawHeaderBg, darkCanvasPreview, surfaceBg) ?? rawHeaderBg;
+    const bodyBg =
+      resolveDarkPreviewFillColor(rawBodyBg, darkCanvasPreview, surfaceBg) ?? rawBodyBg;
+    const headerFg = darkCanvasPreview ? mapTextForDarkCanvas("#FFFFFF", headerBg) : "#FFFFFF";
+    const bodyFg = resolveDarkPreviewTextColor(rawFg, darkCanvasPreview, bodyBg);
+    const cellBorderColor = darkCanvasPreview
+      ? (resolveDarkPreviewBorderColor("#D2D0CE", true, bodyBg) ?? "#525866")
+      : undefined;
 
     return (
       <div className="deck-el-table-wrap">
@@ -263,7 +279,8 @@ export const SlideElementRenderer = memo(function SlideElementRenderer({
                         key={cIdx}
                         style={{
                           backgroundColor: isHeader ? headerBg : bodyBg,
-                          color: isHeader ? "#FFFFFF" : fg,
+                          color: isHeader ? headerFg : bodyFg,
+                          borderColor: cellBorderColor,
                           fontWeight: isHeader ? 700 : 400,
                         }}
                         onDoubleClick={(e) => {
@@ -277,7 +294,7 @@ export const SlideElementRenderer = memo(function SlideElementRenderer({
                             type="text"
                             autoFocus
                             className="deck-el-table-input"
-                            style={{ color: isHeader ? "#FFFFFF" : fg }}
+                            style={{ color: isHeader ? headerFg : bodyFg }}
                             value={cell}
                             onChange={(e) => onTableCellChange?.(rIdx, cIdx, e.target.value)}
                             onBlur={() => onFinishEditing?.()}

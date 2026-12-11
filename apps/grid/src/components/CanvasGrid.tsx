@@ -8,7 +8,13 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { isDarkTheme, type ThemeMode } from "@veltro/ui";
+import {
+  isDarkTheme,
+  mapBorderForDarkCanvas,
+  mapFillForDarkCanvas,
+  mapTextForDarkCanvas,
+  type ThemeMode,
+} from "@veltro/ui";
 import {
   cellKey,
   colToLetters,
@@ -704,8 +710,12 @@ export function CanvasGrid({
           }
 
           const cell = cellsMap.get(cellKey(r, c));
+          let effectiveBg = colors.sheetBg;
           if (cell?.style.fill_color) {
-            ctx.fillStyle = cell.style.fill_color;
+            effectiveBg = isDark
+              ? mapFillForDarkCanvas(cell.style.fill_color, colors.sheetBg)
+              : cell.style.fill_color;
+            ctx.fillStyle = effectiveBg;
             ctx.fillRect(cx, ry, drawW, drawH);
           } else if (merge) {
             ctx.fillStyle = colors.sheetBg;
@@ -736,7 +746,9 @@ export function CanvasGrid({
           if (cell?.style.borders) {
             const b = cell.style.borders;
             if (b.top || b.bottom || b.left || b.right) {
-              ctx.strokeStyle = b.color || (isDark ? "#E5E5E5" : "#242424");
+              ctx.strokeStyle = isDark
+                ? mapBorderForDarkCanvas(b.color || "#242424", effectiveBg)
+                : b.color || "#242424";
               ctx.lineWidth = 1.25;
               ctx.beginPath();
               if (b.top) {
@@ -770,9 +782,13 @@ export function CanvasGrid({
             const weight = cell.style.bold ? "700" : "400";
             const slant = cell.style.italic ? "italic " : "";
             ctx.font = `${slant}${weight} ${fSize}px "${cell.style.font_family || "Calibri"}", "Segoe UI", sans-serif`;
-            ctx.fillStyle = cell.is_error
-              ? colors.errorText
-              : cell.style.text_color || colors.cellText;
+            ctx.fillStyle = isDark
+              ? cell.is_error
+                ? mapTextForDarkCanvas(colors.errorText, effectiveBg)
+                : mapTextForDarkCanvas(cell.style.text_color, effectiveBg)
+              : cell.is_error
+                ? colors.errorText
+                : cell.style.text_color || colors.cellText;
 
             let align = cell.style.h_align;
             if (align === "General") {
@@ -1882,6 +1898,23 @@ export function CanvasGrid({
     scale,
   ]);
 
+  const inlineEditorColors = useMemo(() => {
+    if (!editingCell) return undefined;
+    const isDark = isDarkTheme(theme) && darkCanvas;
+    const palette = CANVAS_PALETTES[isDark ? theme : "light"];
+    const cell = cellsMap.get(cellKey(editingCell.row, editingCell.col));
+    const rawFill = cell?.style.fill_color ?? null;
+    const backgroundColor = rawFill
+      ? isDark
+        ? mapFillForDarkCanvas(rawFill, palette.sheetBg)
+        : rawFill
+      : palette.sheetBg;
+    const color = isDark
+      ? mapTextForDarkCanvas(cell?.style.text_color ?? null, backgroundColor)
+      : cell?.style.text_color || palette.cellText;
+    return { backgroundColor, color };
+  }, [editingCell, cellsMap, theme, darkCanvas]);
+
   const acMatch = useMemo(() => {
     if (!editingCell || acDismissed) return null;
     return getFormulaAutocompleteMatch(editDraft, acCursorPos);
@@ -2067,6 +2100,8 @@ export function CanvasGrid({
                 top: editorRect.top,
                 minWidth: editorRect.width,
                 height: editorRect.height,
+                backgroundColor: inlineEditorColors?.backgroundColor,
+                color: inlineEditorColors?.color,
               }}
               aria-label="Hücre Düzenleyici"
             />
