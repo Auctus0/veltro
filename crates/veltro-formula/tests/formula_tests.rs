@@ -989,3 +989,143 @@ fn test_50_quoted_sheet_with_apostrophe_escape() {
     set(&mut eng, 0, "A1", "='Ali''s Data'!B2 * 2");
     approx_eq(num(get(&eng, 0, "A1")), 154.0);
 }
+
+#[test]
+fn test_51_get_viewport_sparse_both_branches_and_bounds() {
+    let mut eng = SpreadsheetEngine::new();
+    // Sparse branch: cells.len() < viewport_area
+    set(&mut eng, 0, "A1", "10");
+    set(&mut eng, 0, "Z500", "99");
+    set(&mut eng, 0, "XFD1048576", "42");
+
+    let sparse = eng.get_viewport_sparse(0, 0, 1_048_575, 0, 16_383).unwrap();
+    assert_eq!(sparse.len(), 3);
+    assert_eq!((sparse[0].row, sparse[0].col, sparse[0].display.as_str()), (0, 0, "10"));
+    assert_eq!((sparse[1].row, sparse[1].col, sparse[1].display.as_str()), (499, 25, "99"));
+    assert_eq!(
+        (sparse[2].row, sparse[2].col, sparse[2].display.as_str()),
+        (1_048_575, 16_383, "42")
+    );
+
+    // Dense probe branch: cells.len() >= viewport_area (3 cells >= 1x1 area)
+    let probe = eng.get_viewport_sparse(0, 0, 0, 0, 0).unwrap();
+    assert_eq!(probe.len(), 1);
+    assert_eq!(probe[0].display, "10");
+
+    // Empty range returns empty vec
+    assert!(eng.get_viewport_sparse(0, 5, 2, 0, 5).unwrap().is_empty());
+}
+
+#[test]
+fn test_52_insert_and_delete_rows_shifts_cells_sizes_merges_hidden_and_formulas() {
+    let mut eng = SpreadsheetEngine::new();
+    set(&mut eng, 0, "A1", "10");
+    set(&mut eng, 0, "A2", "20");
+    set(&mut eng, 0, "A3", "30");
+    set(&mut eng, 0, "B1", "=SUM(A1:A3)");
+    set(&mut eng, 0, "B5", "=$A$3 + A2");
+    eng.set_row_height(0, 2, 44.0).unwrap();
+    eng.add_merge(CellRange::new(0, 1, 2, 3, 2)).unwrap();
+    eng.sheet_mut(0).unwrap().hidden_rows.insert(2);
+
+    // Insert 2 rows at row index 1 (between A1 and A2)
+    eng.insert_rows(0, 1, 2).unwrap();
+
+    // A1 stayed, A2->A4, A3->A5, B5->B7
+    approx_eq(num(get(&eng, 0, "A1")), 10.0);
+    assert_eq!(get(&eng, 0, "A2"), Value::Empty);
+    approx_eq(num(get(&eng, 0, "A4")), 20.0);
+    approx_eq(num(get(&eng, 0, "A5")), 30.0);
+    approx_eq(num(get(&eng, 0, "B1")), 60.0);
+    assert_eq!(eng.get_raw(CellAddr::new(0, 0, 1)), "=SUM(A1:A5)");
+    approx_eq(num(get(&eng, 0, "B7")), 50.0);
+    assert_eq!(eng.get_row_height(0, 4).unwrap(), 44.0);
+    assert!(eng.sheet(0).unwrap().hidden_rows.contains(&4));
+    assert_eq!(eng.sheet(0).unwrap().merges, vec![CellRange::new(0, 3, 2, 5, 2)]);
+
+    // Delete the 2 inserted rows at index 1 -> restores positions & values
+    eng.delete_rows(0, 1, 2).unwrap();
+    approx_eq(num(get(&eng, 0, "A2")), 20.0);
+    approx_eq(num(get(&eng, 0, "A3")), 30.0);
+    approx_eq(num(get(&eng, 0, "B1")), 60.0);
+    approx_eq(num(get(&eng, 0, "B5")), 50.0);
+    assert_eq!(eng.get_row_height(0, 2).unwrap(), 44.0);
+    assert!(eng.sheet(0).unwrap().hidden_rows.contains(&2));
+    assert_eq!(eng.sheet(0).unwrap().merges, vec![CellRange::new(0, 1, 2, 3, 2)]);
+
+    // Deleting row 2 (index 2 = A3) turns direct ref to A3 into #REF!
+    eng.delete_rows(0, 2, 1).unwrap();
+    assert_eq!(get(&eng, 0, "B4"), Value::Error(FormulaError::Ref));
+}
+
+#[test]
+fn test_53_insert_and_delete_cols_shifts_cells_widths_merges_and_formulas() {
+    let mut eng = SpreadsheetEngine::new();
+    set(&mut eng, 0, "A1", "5");
+    set(&mut eng, 0, "B1", "15");
+    set(&mut eng, 0, "C1", "=SUM(A1:B1)");
+    set(&mut eng, 0, "D1", "=$B$1 * 2");
+    eng.set_col_width(0, 1, 180.0).unwrap();
+    eng.add_merge(CellRange::new(0, 2, 1, 2, 3)).unwrap();
+
+    // Insert 1 col at col index 1 (B)
+    eng.insert_cols(0, 1, 1).unwrap();
+    approx_eq(num(get(&eng, 0, "C1")), 15.0);
+    approx_eq(num(get(&eng, 0, "D1")), 20.0);
+    assert_eq!(eng.get_raw(CellAddr::new(0, 0, 3)), "=SUM(A1:C1)");
+    approx_eq(num(get(&eng, 0, "E1")), 30.0);
+    assert_eq!(eng.get_col_width(0, 2).unwrap(), 180.0);
+    assert_eq!(eng.sheet(0).unwrap().merges, vec![CellRange::new(0, 2, 2, 2, 4)]);
+
+    // Delete col index 1 (the blank inserted col)
+    eng.delete_cols(0, 1, 1).unwrap();
+    approx_eq(num(get(&eng, 0, "B1")), 15.0);
+    approx_eq(num(get(&eng, 0, "C1")), 20.0);
+    approx_eq(num(get(&eng, 0, "D1")), 30.0);
+    assert_eq!(eng.get_col_width(0, 1).unwrap(), 180.0);
+    assert_eq!(eng.sheet(0).unwrap().merges, vec![CellRange::new(0, 2, 1, 2, 3)]);
+
+    // Delete col B -> D1 (now C1) has #REF!
+    eng.delete_cols(0, 1, 1).unwrap();
+    assert_eq!(get(&eng, 0, "C1"), Value::Error(FormulaError::Ref));
+}
+
+#[test]
+fn test_54_find_edge_cell_excel_ctrl_arrow() {
+    let mut eng = SpreadsheetEngine::new();
+    // Contiguous block A1:A3, gap, single A10, gap, A500000
+    set(&mut eng, 0, "A1", "1");
+    set(&mut eng, 0, "A2", "2");
+    set(&mut eng, 0, "A3", "3");
+    set(&mut eng, 0, "A10", "10");
+    set(&mut eng, 0, "A500000", "500k");
+
+    // Inside contiguous block -> end of block (row 2 = A3)
+    assert_eq!(eng.find_edge_cell(0, 0, 0, 1, 0).unwrap(), (2, 0));
+    // At edge of block -> jump to start of next populated block (row 9 = A10)
+    assert_eq!(eng.find_edge_cell(0, 2, 0, 1, 0).unwrap(), (9, 0));
+    // Across large sparse gap -> row 499999 = A500000
+    assert_eq!(eng.find_edge_cell(0, 9, 0, 1, 0).unwrap(), (499_999, 0));
+    // Past last populated -> MAX_ROW
+    assert_eq!(eng.find_edge_cell(0, 499_999, 0, 1, 0).unwrap(), (1_048_575, 0));
+    // Up from MAX_ROW -> A500000
+    assert_eq!(eng.find_edge_cell(0, 1_048_575, 0, -1, 0).unwrap(), (499_999, 0));
+    // Empty column -> MAX_ROW / 0
+    assert_eq!(eng.find_edge_cell(0, 0, 5, 1, 0).unwrap(), (1_048_575, 5));
+    assert_eq!(eng.find_edge_cell(0, 1_048_575, 5, -1, 0).unwrap(), (0, 5));
+
+    // Horizontal: A1 is populated ("1"), plus B1, C1, D1 and XFD1
+    set(&mut eng, 0, "B1", "b");
+    set(&mut eng, 0, "C1", "c");
+    set(&mut eng, 0, "D1", "d");
+    set(&mut eng, 0, "XFD1", "end");
+    // A1..D1 is contiguous -> jumps to D1 (0, 3), then across gap to XFD1 (0, 16_383)
+    assert_eq!(eng.find_edge_cell(0, 0, 0, 0, 1).unwrap(), (0, 3));
+    assert_eq!(eng.find_edge_cell(0, 0, 3, 0, 1).unwrap(), (0, 16_383));
+    assert_eq!(eng.find_edge_cell(0, 0, 16_383, 0, -1).unwrap(), (0, 3));
+    // From empty B2 -> populated E2 -> F2 -> end of row
+    set(&mut eng, 0, "E2", "e");
+    set(&mut eng, 0, "F2", "f");
+    assert_eq!(eng.find_edge_cell(0, 1, 1, 0, 1).unwrap(), (1, 4));
+    assert_eq!(eng.find_edge_cell(0, 1, 4, 0, 1).unwrap(), (1, 5));
+}

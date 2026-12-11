@@ -656,6 +656,30 @@ body,
   border-top: 1px dashed #c43e1c;
 }
 
+/* Marquee Drag-Box Selection */
+.deck-marquee-box {
+  position: absolute;
+  pointer-events: none;
+  z-index: 998;
+  border: 1.5px solid var(--veltro-accent);
+  background-color: var(--veltro-accent-soft);
+}
+
+/* Portaled Right-Click Context Menu (matches @veltro/ui tokens) */
+.deck-context-menu {
+  min-width: 204px;
+  z-index: 1500;
+}
+
+.deck-context-menu-danger:not(:disabled) {
+  color: var(--veltro-danger);
+}
+
+.deck-context-menu-danger:hover:not(:disabled) {
+  background-color: var(--veltro-danger-bg);
+  color: var(--veltro-danger);
+}
+
 /* Speaker Notes Panel */
 .deck-notes-panel {
   flex-shrink: 0;
@@ -740,11 +764,45 @@ body,
   justify-content: center;
   overflow: hidden;
   user-select: none;
+  font-family: var(--veltro-font-sans, "Segoe UI", system-ui, -apple-system, sans-serif);
 }
 
 .deck-presenter-stage {
   position: relative;
   overflow: hidden;
+}
+
+.deck-presenter-stage.is-laser-active {
+  cursor: none;
+}
+
+.deck-presenter-laser-dot {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #ef4444;
+  box-shadow: 0 0 8px 3px rgba(239, 68, 68, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2020;
+  will-change: transform;
+}
+
+.deck-presenter-pause-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2010;
+}
+
+.deck-presenter-pause-screen--black {
+  background-color: #000000;
+}
+
+.deck-presenter-pause-screen--white {
+  background-color: #ffffff;
 }
 
 @keyframes deckFadeIn {
@@ -800,11 +858,12 @@ body,
   width: min(560px, calc(100vw - 32px));
   max-height: 150px;
   overflow-y: auto;
-  background-color: #1f1f1f;
+  background-color: rgba(24, 24, 27, 0.94);
   border: 1px solid #3a3a3a;
   border-radius: 4px;
   padding: 10px 14px;
   color: #f3f2f1;
+  z-index: 2025;
 }
 
 .deck-presenter-notes-title {
@@ -835,6 +894,7 @@ body,
   color: #f3f2f1;
   opacity: 0.25;
   transition: opacity 160ms ease;
+  z-index: 2030;
 }
 
 .deck-presenter-overlay:hover .deck-presenter-hud,

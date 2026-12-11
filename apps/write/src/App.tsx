@@ -26,6 +26,8 @@ import { PageCanvas } from "./components/PageCanvas.tsx";
 import { buildWriteRibbonTabs } from "./components/WriteRibbon.tsx";
 import { MarginModal } from "./components/MarginModal.tsx";
 import { HeaderFooterModal } from "./components/HeaderFooterModal.tsx";
+import { LinkModal } from "./components/LinkModal.tsx";
+import { WriteContextMenu, type ContextMenuState } from "./components/WriteContextMenu.tsx";
 import {
   checkRecovery,
   clearRecovery,
@@ -121,9 +123,38 @@ function WriteWorkspace() {
   const [, setEditorTick] = useState<number>(0);
   const [wordCount, setWordCount] = useState<number>(0);
   const [charCount, setCharCount] = useState<number>(0);
+  const [pageCount, setPageCount] = useState<number>(1);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const [linkModalOpen, setLinkModalOpen] = useState<boolean>(false);
+  const [linkModalState, setLinkModalState] = useState<{
+    text: string;
+    url: string;
+    hasExisting: boolean;
+    initialSelectionText: string;
+  }>({ text: "", url: "", hasExisting: false, initialSelectionText: "" });
+
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
   const suppressDirtyRef = useRef<boolean>(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const wordCountTimerRef = useRef<number | null>(null);
+
+  const computeWordStats = useCallback((ed: { state: { doc: { textBetween: (from: number, to: number, bs: string, ls: string) => string; content: { size: number } } } }) => {
+    const plain = ed.state.doc.textBetween(0, ed.state.doc.content.size, " ", " ");
+    const trimmed = plain.trim();
+    setWordCount(trimmed ? trimmed.split(/\s+/).length : 0);
+    setCharCount(plain.replace(/\s+/g, " ").trim().length);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (wordCountTimerRef.current !== null) {
+        window.clearTimeout(wordCountTimerRef.current);
+      }
+    };
+  }, []);
 
   const extensions = useMemo(() => createWriteExtensions(), []);
 
@@ -131,10 +162,13 @@ function WriteWorkspace() {
     extensions,
     content: wordDocumentToTiptap(createDefaultWordDocument()),
     onUpdate: ({ editor: ed }) => {
-      const plain = ed.state.doc.textBetween(0, ed.state.doc.content.size, " ", " ");
-      const trimmed = plain.trim();
-      setWordCount(trimmed ? trimmed.split(/\s+/).length : 0);
-      setCharCount(plain.replace(/\s+/g, " ").trim().length);
+      if (wordCountTimerRef.current !== null) {
+        window.clearTimeout(wordCountTimerRef.current);
+      }
+      wordCountTimerRef.current = window.setTimeout(() => {
+        wordCountTimerRef.current = null;
+        computeWordStats(ed);
+      }, 120);
       setEditorTick((t) => t + 1);
       if (!suppressDirtyRef.current) {
         setIsDirty(true);
@@ -167,15 +201,16 @@ function WriteWorkspace() {
       if (editor) {
         suppressDirtyRef.current = true;
         editor.commands.setContent(wordDocumentToTiptap(doc));
-        const plain = editor.state.doc.textBetween(0, editor.state.doc.content.size, " ", " ");
-        const trimmed = plain.trim();
-        setWordCount(trimmed ? trimmed.split(/\s+/).length : 0);
-        setCharCount(plain.replace(/\s+/g, " ").trim().length);
+        if (wordCountTimerRef.current !== null) {
+          window.clearTimeout(wordCountTimerRef.current);
+          wordCountTimerRef.current = null;
+        }
+        computeWordStats(editor);
         suppressDirtyRef.current = false;
       }
       setIsDirty(false);
     },
-    [editor]
+    [computeWordStats, editor]
   );
 
   const refreshRecentFiles = useCallback(async () => {
@@ -463,6 +498,90 @@ function WriteWorkspace() {
     }
   }, [editor, showToast]);
 
+  // Insert Blank Page + smooth scroll to the new page
+  const handleInsertBlankPage = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().insertBlankPage().run();
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const viewport = viewportRef.current;
+        if (!viewport || !editor.view.dom.isConnected) return;
+        try {
+          const coords = editor.view.coordsAtPos(editor.state.selection.head);
+          const vpRect = viewport.getBoundingClientRect();
+          const targetTop = viewport.scrollTop + (coords.top - vpRect.top) - 140;
+          viewport.scrollTo({
+            top: Math.max(0, targetTop),
+            behavior: "smooth",
+          });
+          editor.commands.focus();
+        } catch {
+          // Ignore transient coord lookup errors
+        }
+      });
+    });
+  }, [editor]);
+
+  // Hyperlink modal handlers
+  const handleOpenLinkModal = useCallback(() => {
+    if (!editor) return;
+    const { from, to } = editor.state.selection;
+    const selectedText = editor.state.doc.textBetween(from, to, " ");
+    const existingHref = String(editor.getAttributes("link").href ?? "");
+    const hasExisting = editor.isActive("link");
+    setLinkModalState({
+      text: selectedText,
+      url: existingHref,
+      hasExisting,
+      initialSelectionText: selectedText,
+    });
+    setLinkModalOpen(true);
+  }, [editor]);
+
+  const handleApplyLink = useCallback(
+    (text: string, url: string) => {
+      if (!editor) return;
+      const { empty } = editor.state.selection;
+      if (!empty) {
+        if (text === linkModalState.initialSelectionText) {
+          editor.chain().focus().setLink({ href: url }).run();
+        } else {
+          editor
+            .chain()
+            .focus()
+            .insertContent({
+              type: "text",
+              text,
+              marks: [{ type: "link", attrs: { href: url, target: "_blank", rel: "noopener noreferrer" } }],
+            })
+            .run();
+        }
+        return;
+      }
+
+      if (editor.isActive("link")) {
+        editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+        return;
+      }
+
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "text",
+          text,
+          marks: [{ type: "link", attrs: { href: url, target: "_blank", rel: "noopener noreferrer" } }],
+        })
+        .run();
+    },
+    [editor, linkModalState.initialSelectionText]
+  );
+
+  const handleRemoveLink = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().extendMarkRange("link").unsetLink().run();
+  }, [editor]);
+
   // Image upload
   const handleInsertImageClick = useCallback(() => {
     imageInputRef.current?.click();
@@ -639,6 +758,12 @@ function WriteWorkspace() {
       },
     },
     {
+      key: "k",
+      mod: true,
+      allowInInputs: true,
+      handler: () => handleOpenLinkModal(),
+    },
+    {
       key: "z",
       mod: true,
       allowInInputs: false,
@@ -667,6 +792,8 @@ function WriteWorkspace() {
       setFindOpen(true);
     },
     onInsertImage: handleInsertImageClick,
+    onInsertBlankPage: handleInsertBlankPage,
+    onOpenLinkModal: handleOpenLinkModal,
     onOpenHeaderFooterModal: () => setHfModalOpen(true),
     onTogglePageNumbers: () => {
       setShowPageNumbers((prev) => !prev);
@@ -730,7 +857,9 @@ function WriteWorkspace() {
         }
         statusLeft={
           <>
-            <span>Sayfa 1</span>
+            <span>
+              Sayfa {currentPage} / {pageCount}
+            </span>
             <span>•</span>
             <span>{wordCount} kelime</span>
             <span>•</span>
@@ -813,6 +942,7 @@ function WriteWorkspace() {
             darkCanvas={darkCanvas}
             onDarkCanvasChange={handleDarkCanvasChange}
             documentStats={[
+              { label: "Sayfa", value: `Sayfa ${currentPage} / ${pageCount}` },
               { label: "Kelime", value: String(wordCount) },
               { label: "Karakter", value: String(charCount) },
               { label: "Sayfa Düzeni", value: `${pageSetup.size} (${orientationLabel})` },
@@ -836,6 +966,12 @@ function WriteWorkspace() {
           }}
           zoom={zoom}
           showRuler={showRuler}
+          onPaginationChange={({ pageCount: nextCount, currentPage: nextCurr }) => {
+            setPageCount(nextCount);
+            setCurrentPage(nextCurr);
+          }}
+          onContextMenuOpen={setContextMenu}
+          viewportRef={viewportRef}
         />
       </AppShell>
 
@@ -878,6 +1014,26 @@ function WriteWorkspace() {
           setShowPageNumbers(next.show_page_numbers);
           setIsDirty(true);
         }}
+      />
+
+      <LinkModal
+        open={linkModalOpen}
+        initialText={linkModalState.text}
+        initialUrl={linkModalState.url}
+        hasExistingLink={linkModalState.hasExisting}
+        onClose={() => setLinkModalOpen(false)}
+        onApply={handleApplyLink}
+        onRemove={handleRemoveLink}
+      />
+
+      <WriteContextMenu
+        editor={editor}
+        position={contextMenu}
+        onClose={() => setContextMenu(null)}
+        onCut={() => void handleCut()}
+        onCopy={() => void handleCopy()}
+        onPaste={() => void handlePaste()}
+        onOpenLinkModal={handleOpenLinkModal}
       />
     </>
   );

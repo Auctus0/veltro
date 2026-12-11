@@ -177,8 +177,8 @@ export interface RecoverySnapshot {
   payload: unknown;
 }
 
-export const GRID_MAX_ROWS = 100_000;
-export const GRID_MAX_COLS = 1_024;
+export const GRID_MAX_ROWS = 1_048_576;
+export const GRID_MAX_COLS = 16_384;
 export const DEFAULT_COL_WIDTH = 104;
 export const DEFAULT_ROW_HEIGHT = 24;
 

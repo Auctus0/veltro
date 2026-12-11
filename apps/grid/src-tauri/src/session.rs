@@ -1,4 +1,4 @@
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -8,7 +8,7 @@ use veltro_core::{
 };
 use veltro_formula::{
     col_to_letters, parse_csv, parse_literal, write_csv, CellAddr, CellRange, CellStyle,
-    CsvOptions, FreezePanes, SpreadsheetEngine, Value, MAX_COL, MAX_ROW,
+    CsvOptions, FreezePanes, SpreadsheetEngine, Value, ValueType, MAX_COL, MAX_ROW,
 };
 use veltro_ooxml::{
     read_xlsx, write_xlsx_bytes, CellBorders, CellRecord, ChartSpec, SheetData, Workbook,
@@ -34,6 +34,37 @@ struct SessionSnapshot {
     active_filter: Vec<Option<ActiveFilterState>>,
 }
 
+type StyleChange = (u32, u32, CellStyle, CellBorders, CellStyle, CellBorders);
+
+#[derive(Clone, Debug)]
+enum UndoEntry {
+    Cells {
+        sheet: usize,
+        active_sheet: usize,
+        changes: Vec<(u32, u32, String, String)>,
+    },
+    Styles {
+        sheet: usize,
+        active_sheet: usize,
+        changes: Vec<StyleChange>,
+    },
+    ColWidth {
+        sheet: usize,
+        active_sheet: usize,
+        col: u32,
+        old_width: Option<f64>,
+        new_width: f64,
+    },
+    RowHeight {
+        sheet: usize,
+        active_sheet: usize,
+        row: u32,
+        old_height: Option<f64>,
+        new_height: f64,
+    },
+    Snapshot(Box<SessionSnapshot>),
+}
+
 pub struct GridSession {
     pub engine: SpreadsheetEngine,
     pub charts: Vec<Vec<ChartSpec>>,
@@ -42,8 +73,8 @@ pub struct GridSession {
     pub active_filter: Vec<Option<ActiveFilterState>>,
     pub file_path: Option<PathBuf>,
     pub dirty: bool,
-    undo_stack: Vec<SessionSnapshot>,
-    redo_stack: Vec<SessionSnapshot>,
+    undo_stack: Vec<UndoEntry>,
+    redo_stack: Vec<UndoEntry>,
 }
 
 impl Default for GridSession {
@@ -87,14 +118,18 @@ impl GridSession {
         }
     }
 
-    fn push_undo(&mut self) {
-        let snap = self.snapshot();
-        self.undo_stack.push(snap);
+    fn push_undo_entry(&mut self, entry: UndoEntry) {
+        self.undo_stack.push(entry);
         if self.undo_stack.len() > MAX_HISTORY {
             self.undo_stack.remove(0);
         }
         self.redo_stack.clear();
         self.dirty = true;
+    }
+
+    fn push_undo(&mut self) {
+        let snap = self.snapshot();
+        self.push_undo_entry(UndoEntry::Snapshot(Box::new(snap)));
     }
 
     fn restore_snapshot(&mut self, snap: SessionSnapshot) {
@@ -108,13 +143,165 @@ impl GridSession {
         self.dirty = true;
     }
 
+    fn apply_delta_entry(
+        &mut self,
+        entry: &UndoEntry,
+        is_undo: bool,
+    ) -> Result<UndoEntry, GridBackendError> {
+        match entry {
+            UndoEntry::Snapshot(snap) => {
+                let current = self.snapshot();
+                self.restore_snapshot((**snap).clone());
+                Ok(UndoEntry::Snapshot(Box::new(current)))
+            }
+            UndoEntry::Cells {
+                sheet,
+                active_sheet,
+                changes,
+            } => {
+                let prev_active = self.active_sheet;
+                if is_undo {
+                    for (r, c, old_raw, _) in changes.iter().rev() {
+                        self.engine
+                            .set_cell_raw(CellAddr::new(*sheet, *r, *c), old_raw.clone())?;
+                    }
+                    self.active_sheet = (*active_sheet).min(self.engine.sheet_count().saturating_sub(1));
+                } else {
+                    for (r, c, _, new_raw) in changes.iter() {
+                        self.engine
+                            .set_cell_raw(CellAddr::new(*sheet, *r, *c), new_raw.clone())?;
+                    }
+                    self.active_sheet = (*sheet).min(self.engine.sheet_count().saturating_sub(1));
+                }
+                self.dirty = true;
+                Ok(UndoEntry::Cells {
+                    sheet: *sheet,
+                    active_sheet: if is_undo { prev_active } else { *active_sheet },
+                    changes: changes.clone(),
+                })
+            }
+            UndoEntry::Styles {
+                sheet,
+                active_sheet,
+                changes,
+            } => {
+                let prev_active = self.active_sheet;
+                if self.borders.len() <= *sheet {
+                    self.borders.resize_with(*sheet + 1, HashMap::new);
+                }
+                let default_style = CellStyle::default();
+                let default_borders = CellBorders::default();
+                let mut apply_one = |(r, c, old_st, old_b, new_st, new_b): &StyleChange| -> Result<(), GridBackendError> {
+                    let target_st = if is_undo { old_st } else { new_st };
+                    let target_b = if is_undo { old_b } else { new_b };
+                    let addr = CellAddr::new(*sheet, *r, *c);
+                    self.engine.set_cell_style(addr, target_st.clone())?;
+                    if *target_st == default_style && self.engine.get_raw(addr).is_empty() {
+                        if let Ok(s) = self.engine.sheet_mut(*sheet) {
+                            s.cells.remove(&(*r, *c));
+                        }
+                    }
+                    if *target_b == default_borders {
+                        self.borders[*sheet].remove(&(*r, *c));
+                    } else {
+                        self.borders[*sheet].insert((*r, *c), target_b.clone());
+                    }
+                    Ok(())
+                };
+                if is_undo {
+                    for ch in changes.iter().rev() {
+                        apply_one(ch)?;
+                    }
+                } else {
+                    for ch in changes.iter() {
+                        apply_one(ch)?;
+                    }
+                }
+                self.active_sheet = if is_undo {
+                    (*active_sheet).min(self.engine.sheet_count().saturating_sub(1))
+                } else {
+                    (*sheet).min(self.engine.sheet_count().saturating_sub(1))
+                };
+                self.dirty = true;
+                Ok(UndoEntry::Styles {
+                    sheet: *sheet,
+                    active_sheet: if is_undo { prev_active } else { *active_sheet },
+                    changes: changes.clone(),
+                })
+            }
+            UndoEntry::ColWidth {
+                sheet,
+                active_sheet,
+                col,
+                old_width,
+                new_width,
+            } => {
+                let prev_active = self.active_sheet;
+                let s = self.engine.sheet_mut(*sheet)?;
+                if is_undo {
+                    match old_width {
+                        Some(w) => {
+                            s.col_widths.insert(*col, *w);
+                        }
+                        None => {
+                            s.col_widths.remove(col);
+                        }
+                    }
+                    self.active_sheet = (*active_sheet).min(self.engine.sheet_count().saturating_sub(1));
+                } else {
+                    s.col_widths.insert(*col, *new_width);
+                    self.active_sheet = (*sheet).min(self.engine.sheet_count().saturating_sub(1));
+                }
+                self.dirty = true;
+                Ok(UndoEntry::ColWidth {
+                    sheet: *sheet,
+                    active_sheet: if is_undo { prev_active } else { *active_sheet },
+                    col: *col,
+                    old_width: *old_width,
+                    new_width: *new_width,
+                })
+            }
+            UndoEntry::RowHeight {
+                sheet,
+                active_sheet,
+                row,
+                old_height,
+                new_height,
+            } => {
+                let prev_active = self.active_sheet;
+                let s = self.engine.sheet_mut(*sheet)?;
+                if is_undo {
+                    match old_height {
+                        Some(h) => {
+                            s.row_heights.insert(*row, *h);
+                        }
+                        None => {
+                            s.row_heights.remove(row);
+                        }
+                    }
+                    self.active_sheet = (*active_sheet).min(self.engine.sheet_count().saturating_sub(1));
+                } else {
+                    s.row_heights.insert(*row, *new_height);
+                    self.active_sheet = (*sheet).min(self.engine.sheet_count().saturating_sub(1));
+                }
+                self.dirty = true;
+                Ok(UndoEntry::RowHeight {
+                    sheet: *sheet,
+                    active_sheet: if is_undo { prev_active } else { *active_sheet },
+                    row: *row,
+                    old_height: *old_height,
+                    new_height: *new_height,
+                })
+            }
+        }
+    }
+
     pub fn undo(&mut self) -> Result<WorkbookMeta, GridBackendError> {
         let Some(prev) = self.undo_stack.pop() else {
             return Ok(self.meta());
         };
-        let current = self.snapshot();
-        self.redo_stack.push(current);
-        self.restore_snapshot(prev);
+        let redo_entry = self.apply_delta_entry(&prev, true)?;
+        self.redo_stack.push(redo_entry);
         Ok(self.meta())
     }
 
@@ -122,9 +309,8 @@ impl GridSession {
         let Some(next) = self.redo_stack.pop() else {
             return Ok(self.meta());
         };
-        let current = self.snapshot();
-        self.undo_stack.push(current);
-        self.restore_snapshot(next);
+        let undo_entry = self.apply_delta_entry(&next, false)?;
+        self.undo_stack.push(undo_entry);
         Ok(self.meta())
     }
 
@@ -200,14 +386,19 @@ impl GridSession {
     ) -> Result<Vec<GridCellDto>, GridBackendError> {
         let clamped_r1 = r1.min(MAX_ROW);
         let clamped_c1 = c1.min(MAX_COL);
+        if clamped_r1 < r0 || clamped_c1 < c0 {
+            return Ok(Vec::new());
+        }
         let raw_cells = self
             .engine
-            .get_viewport(sheet, r0, clamped_r1, c0, clamped_c1)?;
+            .get_viewport_sparse(sheet, r0, clamped_r1, c0, clamped_c1)?;
         let border_map = self.borders.get(sheet);
         let default_border = CellBorders::default();
 
         let mut out = Vec::with_capacity(raw_cells.len());
+        let mut seen = HashSet::with_capacity(raw_cells.len());
         for cell in raw_cells {
+            seen.insert((cell.row, cell.col));
             let borders = border_map
                 .and_then(|m| m.get(&(cell.row, cell.col)))
                 .unwrap_or(&default_border);
@@ -223,6 +414,35 @@ impl GridSession {
                 style: CellStyleDto::from_parts(&cell.style, borders),
             });
         }
+
+        if let Some(bmap) = border_map {
+            let default_style = CellStyle::default();
+            let mut added_border_cells = false;
+            for (&(r, c), borders) in bmap {
+                if r >= r0
+                    && r <= clamped_r1
+                    && c >= c0
+                    && c <= clamped_c1
+                    && *borders != default_border
+                    && !seen.contains(&(r, c))
+                {
+                    added_border_cells = true;
+                    out.push(GridCellDto {
+                        row: r,
+                        col: c,
+                        raw: String::new(),
+                        display: String::new(),
+                        value: Value::Empty,
+                        value_type: ValueType::Empty,
+                        is_error: false,
+                        style: CellStyleDto::from_parts(&default_style, borders),
+                    });
+                }
+            }
+            if added_border_cells {
+                out.sort_unstable_by_key(|c| (c.row, c.col));
+            }
+        }
         Ok(out)
     }
 
@@ -235,9 +455,16 @@ impl GridSession {
         vp: Option<(u32, u32, u32, u32)>,
     ) -> Result<CellMutationResult, GridBackendError> {
         self.engine.sheet(sheet)?;
-        self.push_undo();
-        self.engine
-            .set_cell_raw(CellAddr::new(sheet, row, col), raw)?;
+        let addr = CellAddr::new(sheet, row, col);
+        let old_raw = self.engine.get_raw(addr).to_string();
+        self.engine.set_cell_raw(addr, raw.clone())?;
+        if old_raw != raw {
+            self.push_undo_entry(UndoEntry::Cells {
+                sheet,
+                active_sheet: self.active_sheet,
+                changes: vec![(row, col, old_raw, raw)],
+            });
+        }
 
         let (r0, r1, c0, c1) = vp.unwrap_or((
             row.saturating_sub(25),
@@ -266,10 +493,21 @@ impl GridSession {
                 cells: self.get_viewport(sheet, r0, r1, c0, c1)?,
             });
         }
-        self.push_undo();
+        let mut changes = Vec::with_capacity(edits.len());
         for edit in edits {
-            self.engine
-                .set_cell_raw(CellAddr::new(sheet, edit.row, edit.col), edit.raw)?;
+            let addr = CellAddr::new(sheet, edit.row, edit.col);
+            let old_raw = self.engine.get_raw(addr).to_string();
+            self.engine.set_cell_raw(addr, edit.raw.clone())?;
+            if old_raw != edit.raw {
+                changes.push((edit.row, edit.col, old_raw, edit.raw));
+            }
+        }
+        if !changes.is_empty() {
+            self.push_undo_entry(UndoEntry::Cells {
+                sheet,
+                active_sheet: self.active_sheet,
+                changes,
+            });
         }
         let (r0, r1, c0, c1) = vp.unwrap_or((0, 40, 0, 20));
         let cells = self.get_viewport(sheet, r0, r1, c0, c1)?;
@@ -289,7 +527,6 @@ impl GridSession {
         patch: StylePatch,
     ) -> Result<WorkbookMeta, GridBackendError> {
         self.engine.sheet(sheet)?;
-        self.push_undo();
         let range = CellRange::new(sheet, start_row, start_col, end_row, end_col);
         if range.len() > 25_000 {
             return Err(GridBackendError::Message(
@@ -301,8 +538,11 @@ impl GridSession {
             self.borders.resize_with(sheet + 1, HashMap::new);
         }
 
+        let default_borders = CellBorders::default();
+        let mut changes = Vec::new();
         for addr in range.iter_cells() {
-            let mut st = self.engine.get_style(addr);
+            let old_st = self.engine.get_style(addr);
+            let mut st = old_st.clone();
             if let Some(ref ff) = patch.font_family {
                 st.font_family = ff.clone();
             }
@@ -336,15 +576,42 @@ impl GridSession {
             if let Some(ref nf) = patch.number_format {
                 st.number_format = nf.clone();
             }
-            self.engine.set_cell_style(addr, st)?;
 
-            if let Some(ref borders) = patch.borders {
-                if *borders == CellBorders::default() {
-                    self.borders[sheet].remove(&(addr.row, addr.col));
-                } else {
-                    self.borders[sheet].insert((addr.row, addr.col), borders.clone());
+            let old_borders = self.borders[sheet]
+                .get(&(addr.row, addr.col))
+                .cloned()
+                .unwrap_or_else(|| default_borders.clone());
+            let new_borders = match patch.borders {
+                Some(ref borders) => borders.clone(),
+                None => old_borders.clone(),
+            };
+
+            if st != old_st || new_borders != old_borders {
+                changes.push((
+                    addr.row,
+                    addr.col,
+                    old_st,
+                    old_borders,
+                    st.clone(),
+                    new_borders.clone(),
+                ));
+                self.engine.set_cell_style(addr, st)?;
+                if patch.borders.is_some() {
+                    if new_borders == default_borders {
+                        self.borders[sheet].remove(&(addr.row, addr.col));
+                    } else {
+                        self.borders[sheet].insert((addr.row, addr.col), new_borders);
+                    }
                 }
             }
+        }
+
+        if !changes.is_empty() {
+            self.push_undo_entry(UndoEntry::Styles {
+                sheet,
+                active_sheet: self.active_sheet,
+                changes,
+            });
         }
 
         Ok(self.meta())
@@ -424,10 +691,18 @@ impl GridSession {
         col: u32,
         width: f64,
     ) -> Result<WorkbookMeta, GridBackendError> {
-        self.engine.sheet(sheet)?;
-        self.push_undo();
-        self.engine
-            .set_col_width(sheet, col, width.clamp(28.0, 600.0))?;
+        let clamped = width.clamp(28.0, 600.0);
+        let old_width = self.engine.sheet(sheet)?.col_widths.get(&col).copied();
+        self.engine.set_col_width(sheet, col, clamped)?;
+        if old_width != Some(clamped) {
+            self.push_undo_entry(UndoEntry::ColWidth {
+                sheet,
+                active_sheet: self.active_sheet,
+                col,
+                old_width,
+                new_width: clamped,
+            });
+        }
         Ok(self.meta())
     }
 
@@ -437,10 +712,18 @@ impl GridSession {
         row: u32,
         height: f64,
     ) -> Result<WorkbookMeta, GridBackendError> {
-        self.engine.sheet(sheet)?;
-        self.push_undo();
-        self.engine
-            .set_row_height(sheet, row, height.clamp(16.0, 400.0))?;
+        let clamped = height.clamp(16.0, 400.0);
+        let old_height = self.engine.sheet(sheet)?.row_heights.get(&row).copied();
+        self.engine.set_row_height(sheet, row, clamped)?;
+        if old_height != Some(clamped) {
+            self.push_undo_entry(UndoEntry::RowHeight {
+                sheet,
+                active_sheet: self.active_sheet,
+                row,
+                old_height,
+                new_height: clamped,
+            });
+        }
         Ok(self.meta())
     }
 
@@ -516,30 +799,7 @@ impl GridSession {
         }
         self.engine.sheet(sheet)?;
         self.push_undo();
-
-        let s = self.engine.sheet_mut(sheet)?;
-        let old_cells = std::mem::take(&mut s.cells);
-        for ((r, c), cell) in old_cells {
-            let new_r = if r >= at_row { r.saturating_add(count) } else { r };
-            if new_r <= MAX_ROW {
-                s.cells.insert((new_r, c), cell);
-            }
-        }
-        let old_heights = std::mem::take(&mut s.row_heights);
-        for (r, h) in old_heights {
-            let new_r = if r >= at_row { r.saturating_add(count) } else { r };
-            if new_r <= MAX_ROW {
-                s.row_heights.insert(new_r, h);
-            }
-        }
-        for m in &mut s.merges {
-            if m.start_row >= at_row {
-                m.start_row = m.start_row.saturating_add(count);
-            }
-            if m.end_row >= at_row {
-                m.end_row = m.end_row.saturating_add(count);
-            }
-        }
+        self.engine.insert_rows(sheet, at_row, count)?;
 
         if let Some(bmap) = self.borders.get_mut(sheet) {
             let old_b = std::mem::take(bmap);
@@ -550,7 +810,6 @@ impl GridSession {
                 }
             }
         }
-        self.engine.recalculate_all();
         Ok(self.meta())
     }
 
@@ -565,42 +824,9 @@ impl GridSession {
         }
         self.engine.sheet(sheet)?;
         self.push_undo();
+        self.engine.delete_rows(sheet, at_row, count)?;
 
         let end_del = at_row.saturating_add(count);
-        let s = self.engine.sheet_mut(sheet)?;
-        let old_cells = std::mem::take(&mut s.cells);
-        for ((r, c), cell) in old_cells {
-            if r < at_row {
-                s.cells.insert((r, c), cell);
-            } else if r >= end_del {
-                s.cells.insert((r - count, c), cell);
-            }
-        }
-        let old_heights = std::mem::take(&mut s.row_heights);
-        for (r, h) in old_heights {
-            if r < at_row {
-                s.row_heights.insert(r, h);
-            } else if r >= end_del {
-                s.row_heights.insert(r - count, h);
-            }
-        }
-        s.merges.retain_mut(|m| {
-            if m.start_row >= at_row && m.end_row < end_del {
-                return false;
-            }
-            if m.start_row >= end_del {
-                m.start_row -= count;
-            } else if m.start_row >= at_row {
-                m.start_row = at_row;
-            }
-            if m.end_row >= end_del {
-                m.end_row -= count;
-            } else if m.end_row >= at_row {
-                m.end_row = at_row.saturating_sub(1);
-            }
-            m.end_row >= m.start_row
-        });
-
         if let Some(bmap) = self.borders.get_mut(sheet) {
             let old_b = std::mem::take(bmap);
             for ((r, c), b) in old_b {
@@ -611,7 +837,6 @@ impl GridSession {
                 }
             }
         }
-        self.engine.recalculate_all();
         Ok(self.meta())
     }
 
@@ -626,30 +851,7 @@ impl GridSession {
         }
         self.engine.sheet(sheet)?;
         self.push_undo();
-
-        let s = self.engine.sheet_mut(sheet)?;
-        let old_cells = std::mem::take(&mut s.cells);
-        for ((r, c), cell) in old_cells {
-            let new_c = if c >= at_col { c.saturating_add(count) } else { c };
-            if new_c <= MAX_COL {
-                s.cells.insert((r, new_c), cell);
-            }
-        }
-        let old_widths = std::mem::take(&mut s.col_widths);
-        for (c, w) in old_widths {
-            let new_c = if c >= at_col { c.saturating_add(count) } else { c };
-            if new_c <= MAX_COL {
-                s.col_widths.insert(new_c, w);
-            }
-        }
-        for m in &mut s.merges {
-            if m.start_col >= at_col {
-                m.start_col = m.start_col.saturating_add(count);
-            }
-            if m.end_col >= at_col {
-                m.end_col = m.end_col.saturating_add(count);
-            }
-        }
+        self.engine.insert_cols(sheet, at_col, count)?;
 
         if let Some(bmap) = self.borders.get_mut(sheet) {
             let old_b = std::mem::take(bmap);
@@ -660,7 +862,6 @@ impl GridSession {
                 }
             }
         }
-        self.engine.recalculate_all();
         Ok(self.meta())
     }
 
@@ -675,42 +876,9 @@ impl GridSession {
         }
         self.engine.sheet(sheet)?;
         self.push_undo();
+        self.engine.delete_cols(sheet, at_col, count)?;
 
         let end_del = at_col.saturating_add(count);
-        let s = self.engine.sheet_mut(sheet)?;
-        let old_cells = std::mem::take(&mut s.cells);
-        for ((r, c), cell) in old_cells {
-            if c < at_col {
-                s.cells.insert((r, c), cell);
-            } else if c >= end_del {
-                s.cells.insert((r, c - count), cell);
-            }
-        }
-        let old_widths = std::mem::take(&mut s.col_widths);
-        for (c, w) in old_widths {
-            if c < at_col {
-                s.col_widths.insert(c, w);
-            } else if c >= end_del {
-                s.col_widths.insert(c - count, w);
-            }
-        }
-        s.merges.retain_mut(|m| {
-            if m.start_col >= at_col && m.end_col < end_del {
-                return false;
-            }
-            if m.start_col >= end_del {
-                m.start_col -= count;
-            } else if m.start_col >= at_col {
-                m.start_col = at_col;
-            }
-            if m.end_col >= end_del {
-                m.end_col -= count;
-            } else if m.end_col >= at_col {
-                m.end_col = at_col.saturating_sub(1);
-            }
-            m.end_col >= m.start_col
-        });
-
         if let Some(bmap) = self.borders.get_mut(sheet) {
             let old_b = std::mem::take(bmap);
             for ((r, c), b) in old_b {
@@ -721,8 +889,18 @@ impl GridSession {
                 }
             }
         }
-        self.engine.recalculate_all();
         Ok(self.meta())
+    }
+
+    pub fn find_edge_cell(
+        &self,
+        sheet: usize,
+        row: u32,
+        col: u32,
+        dr: i32,
+        dc: i32,
+    ) -> Result<(u32, u32), GridBackendError> {
+        Ok(self.engine.find_edge_cell(sheet, row, col, dr, dc)?)
     }
 
     #[allow(clippy::too_many_arguments)]

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useRef, type CSSProperties } from "react";
 import type { SlideElement, SlideTextStyle, TextAlign } from "../types/presentation.ts";
 import { resolveDarkPreviewTextColor } from "../utils/darkCanvasPreview.ts";
 
@@ -50,7 +50,7 @@ function isOpaqueFill(fill: string | null | undefined): boolean {
   return normalized !== "" && normalized !== "none" && normalized !== "transparent";
 }
 
-export function SlideElementRenderer({
+export const SlideElementRenderer = memo(function SlideElementRenderer({
   element,
   interactive = false,
   darkCanvasPreview = false,
@@ -305,4 +305,4 @@ export function SlideElementRenderer({
   }
 
   return null;
-}
+});

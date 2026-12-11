@@ -30,11 +30,12 @@ export function computeSnapPosition(
   rawY: number,
   width: number,
   height: number,
-  activeId: string,
+  activeId: string | string[],
   elements: SlideElement[],
   slideWidth: number,
   slideHeight: number
 ): SnapResult {
+  const excludedIds = Array.isArray(activeId) ? new Set(activeId) : null;
   const xAnchors: AnchorLine[] = [
     { pos: 0, spanStart: 0, spanEnd: slideHeight },
     { pos: slideWidth / 2, spanStart: 0, spanEnd: slideHeight },
@@ -48,7 +49,7 @@ export function computeSnapPosition(
   ];
 
   for (const el of elements) {
-    if (el.id === activeId) continue;
+    if (excludedIds ? excludedIds.has(el.id) : el.id === activeId) continue;
     const minY = Math.min(rawY, el.y);
     const maxY = Math.max(rawY + height, el.y + el.height);
     const minX = Math.min(rawX, el.x);

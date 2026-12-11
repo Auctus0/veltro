@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 import { RotateCw } from "lucide-react";
 import type { ThemeMode } from "@veltro/ui";
 import type { AspectRatio, SlideData, SlideElement } from "../types/presentation.ts";
@@ -7,25 +14,51 @@ import { resolveSlideEditorSurface } from "../utils/darkCanvasPreview.ts";
 import { computeSnapPosition, type SnapGuide } from "../utils/snap.ts";
 import { SlideElementRenderer } from "./SlideElementRenderer.tsx";
 
+export type ElementPreviewOverride = Partial<
+  Pick<SlideElement, "x" | "y" | "width" | "height" | "rotation">
+>;
+
 export interface SlideStageProps {
   slide: SlideData;
   aspectRatio: AspectRatio;
   zoom: number;
   theme: ThemeMode;
   darkCanvas: boolean;
-  selectedElementId: string | null;
+  selectedElementIds: string[];
   editingElementId: string | null;
-  onSelectElement: (id: string | null) => void;
+  onSelectElements: (ids: string[]) => void;
   onStartEditingElement: (id: string | null) => void;
-  onUpdateElement: (id: string, patch: Partial<SlideElement>, commitHistory?: boolean) => void;
+  onCommitElementsPatch: (
+    patches: Record<string, ElementPreviewOverride>,
+    recordHistory?: boolean
+  ) => void;
   onUpdateElementText: (id: string, text: string) => void;
   onUpdateTableCell: (id: string, row: number, col: number, value: string) => void;
-  onCommitHistory: () => void;
+  onContextMenuRequest: (x: number, y: number, targetElementId: string | null) => void;
 }
 
 type ResizeHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 
 const HANDLES: ResizeHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+interface MarqueeBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function rectsIntersect(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number }
+): boolean {
+  return !(
+    a.x + a.width < b.x ||
+    a.x > b.x + b.width ||
+    a.y + a.height < b.y ||
+    a.y > b.y + b.height
+  );
+}
 
 export function SlideStage({
   slide,
@@ -33,31 +66,43 @@ export function SlideStage({
   zoom,
   theme,
   darkCanvas,
-  selectedElementId,
+  selectedElementIds,
   editingElementId,
-  onSelectElement,
+  onSelectElements,
   onStartEditingElement,
-  onUpdateElement,
+  onCommitElementsPatch,
   onUpdateElementText,
   onUpdateTableCell,
-  onCommitHistory,
+  onContextMenuRequest,
 }: SlideStageProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState<number>(0.85);
   const [snapGuides, setSnapGuides] = useState<SnapGuide[]>([]);
   const [rotatingDeg, setRotatingDeg] = useState<number | null>(null);
+  const [liveOverrides, setLiveOverrides] = useState<Record<string, ElementPreviewOverride>>({});
+  const [marqueeBox, setMarqueeBox] = useState<MarqueeBox | null>(null);
   const [editingTableCell, setEditingTableCell] = useState<{
     elementId: string;
     row: number;
     col: number;
   } | null>(null);
 
+  // Refs for rAF-coalesced interaction updates so mousemove stays at 120 FPS
+  const previewRafRef = useRef<number | null>(null);
+  const pendingOverridesRef = useRef<Record<string, ElementPreviewOverride>>({});
+  const pendingGuidesRef = useRef<SnapGuide[]>([]);
+  const pendingRotateDegRef = useRef<number | null>(null);
+  const activeCleanupRef = useRef<(() => void) | null>(null);
+
+  const marqueeRafRef = useRef<number | null>(null);
+  const pendingMarqueeRef = useRef<MarqueeBox | null>(null);
+  const pendingMarqueeSelectionRef = useRef<string[] | null>(null);
+
   const dims = getSlideDimensions(aspectRatio);
-  const { backgroundColor: editorSlideBg, darkCanvasPreview } = resolveSlideEditorSurface(
-    slide.background_color,
-    theme,
-    darkCanvas
+  const { backgroundColor: editorSlideBg, darkCanvasPreview } = useMemo(
+    () => resolveSlideEditorSurface(slide.background_color, theme, darkCanvas),
+    [darkCanvas, slide.background_color, theme]
   );
   const scale = fitScale * (zoom / 100);
 
@@ -86,67 +131,163 @@ export function SlideStage({
     }
   }, [editingElementId]);
 
-  const sortedElements = [...slide.elements].sort((a, b) => a.z_index - b.z_index);
+  useEffect(() => {
+    return () => {
+      if (previewRafRef.current !== null) {
+        cancelAnimationFrame(previewRafRef.current);
+      }
+      if (marqueeRafRef.current !== null) {
+        cancelAnimationFrame(marqueeRafRef.current);
+      }
+      activeCleanupRef.current?.();
+    };
+  }, []);
+
+  const schedulePreviewFlush = useCallback(() => {
+    if (previewRafRef.current !== null) return;
+    previewRafRef.current = requestAnimationFrame(() => {
+      previewRafRef.current = null;
+      setLiveOverrides(pendingOverridesRef.current);
+      setSnapGuides(pendingGuidesRef.current);
+      setRotatingDeg(pendingRotateDegRef.current);
+    });
+  }, []);
+
+  const cancelPreviewFlush = useCallback(() => {
+    if (previewRafRef.current !== null) {
+      cancelAnimationFrame(previewRafRef.current);
+      previewRafRef.current = null;
+    }
+  }, []);
+
+  const selectedSet = useMemo(() => new Set(selectedElementIds), [selectedElementIds]);
+  const sortedElements = useMemo(
+    () => [...slide.elements].sort((a, b) => a.z_index - b.z_index),
+    [slide.elements]
+  );
 
   const startMove = (e: ReactMouseEvent, element: SlideElement) => {
     if (e.button !== 0) return;
     if (editingElementId === element.id) return;
     e.stopPropagation();
 
-    onSelectElement(element.id);
     if (editingElementId && editingElementId !== element.id) {
       onStartEditingElement(null);
     }
 
+    let dragIds: string[];
+    let narrowToSingleOnUp: string | null = null;
+
+    if (e.shiftKey) {
+      if (selectedSet.has(element.id)) {
+        onSelectElements(selectedElementIds.filter((id) => id !== element.id));
+        return;
+      }
+      dragIds = [...selectedElementIds, element.id];
+      onSelectElements(dragIds);
+    } else if (selectedSet.has(element.id)) {
+      dragIds = selectedElementIds;
+      if (selectedElementIds.length > 1) {
+        narrowToSingleOnUp = element.id;
+      }
+    } else {
+      dragIds = [element.id];
+      onSelectElements(dragIds);
+    }
+
+    const dragIdSet = new Set(dragIds);
+    const dragItems = slide.elements
+      .filter((el) => dragIdSet.has(el.id))
+      .map((el) => ({ id: el.id, x: el.x, y: el.y, width: el.width, height: el.height }));
+
+    if (dragItems.length === 0) return;
+
+    const minX = Math.min(...dragItems.map((it) => it.x));
+    const minY = Math.min(...dragItems.map((it) => it.y));
+    const maxX = Math.max(...dragItems.map((it) => it.x + it.width));
+    const maxY = Math.max(...dragItems.map((it) => it.y + it.height));
+    const groupW = maxX - minX;
+    const groupH = maxY - minY;
+
     const startClientX = e.clientX;
     const startClientY = e.clientY;
-    const origX = element.x;
-    const origY = element.y;
     let moved = false;
+
+    pendingOverridesRef.current = {};
+    pendingGuidesRef.current = [];
+    pendingRotateDegRef.current = null;
 
     const handleMove = (moveEvt: MouseEvent) => {
       const dx = (moveEvt.clientX - startClientX) / scale;
       const dy = (moveEvt.clientY - startClientY) / scale;
-      if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) {
+      if (!moved && (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5)) {
         moved = true;
       }
       if (!moved) return;
 
-      const rawX = origX + dx;
-      const rawY = origY + dy;
+      const rawGroupX = minX + dx;
+      const rawGroupY = minY + dy;
+
+      let snapDx: number;
+      let snapDy: number;
+      let nextGuides: SnapGuide[] = [];
 
       if (moveEvt.altKey) {
-        setSnapGuides([]);
-        onUpdateElement(
-          element.id,
-          { x: Math.round(rawX), y: Math.round(rawY) },
-          false
-        );
+        snapDx = Math.round(dx);
+        snapDy = Math.round(dy);
       } else {
         const snapped = computeSnapPosition(
-          rawX,
-          rawY,
-          element.width,
-          element.height,
-          element.id,
+          rawGroupX,
+          rawGroupY,
+          groupW,
+          groupH,
+          dragIds,
           slide.elements,
           dims.width,
           dims.height
         );
-        setSnapGuides(snapped.guides);
-        onUpdateElement(element.id, { x: snapped.x, y: snapped.y }, false);
+        snapDx = snapped.x - minX;
+        snapDy = snapped.y - minY;
+        nextGuides = snapped.guides;
       }
+
+      const nextOverrides: Record<string, ElementPreviewOverride> = {};
+      for (const item of dragItems) {
+        nextOverrides[item.id] = {
+          x: Math.round(item.x + snapDx),
+          y: Math.round(item.y + snapDy),
+        };
+      }
+
+      pendingOverridesRef.current = nextOverrides;
+      pendingGuidesRef.current = nextGuides;
+      schedulePreviewFlush();
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", handleUp);
+      activeCleanupRef.current = null;
     };
 
     const handleUp = () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("mouseup", handleUp);
+      cleanup();
+      cancelPreviewFlush();
+      const finalPatches = pendingOverridesRef.current;
+      pendingOverridesRef.current = {};
+      pendingGuidesRef.current = [];
+      setLiveOverrides({});
       setSnapGuides([]);
-      if (moved) {
-        onCommitHistory();
+
+      if (moved && Object.keys(finalPatches).length > 0) {
+        onCommitElementsPatch(finalPatches, true);
+      } else if (narrowToSingleOnUp) {
+        onSelectElements([narrowToSingleOnUp]);
       }
     };
 
+    activeCleanupRef.current?.();
+    activeCleanupRef.current = cleanup;
     window.addEventListener("mousemove", handleMove);
     window.addEventListener("mouseup", handleUp);
   };
@@ -168,10 +309,15 @@ export function SlideStage({
     const minSize = 20;
     let resized = false;
 
+    pendingOverridesRef.current = {};
+    pendingGuidesRef.current = [];
+    pendingRotateDegRef.current = null;
+
     const handleMove = (moveEvt: MouseEvent) => {
       const dx = (moveEvt.clientX - startClientX) / scale;
       const dy = (moveEvt.clientY - startClientY) / scale;
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) resized = true;
+      if (!resized && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) resized = true;
+      if (!resized) return;
 
       let nextX = origX;
       let nextY = origY;
@@ -195,24 +341,36 @@ export function SlideStage({
         nextH = origH - clampedDy;
       }
 
-      onUpdateElement(
-        element.id,
-        {
+      pendingOverridesRef.current = {
+        [element.id]: {
           x: Math.round(nextX),
           y: Math.round(nextY),
           width: Math.round(nextW),
           height: Math.round(nextH),
         },
-        false
-      );
+      };
+      schedulePreviewFlush();
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", handleUp);
+      activeCleanupRef.current = null;
     };
 
     const handleUp = () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("mouseup", handleUp);
-      if (resized) onCommitHistory();
+      cleanup();
+      cancelPreviewFlush();
+      const finalPatches = pendingOverridesRef.current;
+      pendingOverridesRef.current = {};
+      setLiveOverrides({});
+      if (resized && Object.keys(finalPatches).length > 0) {
+        onCommitElementsPatch(finalPatches, true);
+      }
     };
 
+    activeCleanupRef.current?.();
+    activeCleanupRef.current = cleanup;
     window.addEventListener("mousemove", handleMove);
     window.addEventListener("mouseup", handleUp);
   };
@@ -227,6 +385,10 @@ export function SlideStage({
     const centerY = rect.top + (element.y + element.height / 2) * scale;
     let rotated = false;
 
+    pendingOverridesRef.current = {};
+    pendingGuidesRef.current = [];
+    pendingRotateDegRef.current = null;
+
     const handleMove = (moveEvt: MouseEvent) => {
       rotated = true;
       const angleRad = Math.atan2(moveEvt.clientY - centerY, moveEvt.clientX - centerX);
@@ -237,29 +399,141 @@ export function SlideStage({
       } else {
         deg = Math.round(deg);
       }
-      setRotatingDeg(deg);
-      onUpdateElement(element.id, { rotation: deg }, false);
+      pendingRotateDegRef.current = deg;
+      pendingOverridesRef.current = {
+        [element.id]: { rotation: deg },
+      };
+      schedulePreviewFlush();
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", handleUp);
+      activeCleanupRef.current = null;
     };
 
     const handleUp = () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("mouseup", handleUp);
+      cleanup();
+      cancelPreviewFlush();
+      const finalPatches = pendingOverridesRef.current;
+      pendingOverridesRef.current = {};
+      pendingRotateDegRef.current = null;
+      setLiveOverrides({});
       setRotatingDeg(null);
-      if (rotated) onCommitHistory();
+      if (rotated && Object.keys(finalPatches).length > 0) {
+        onCommitElementsPatch(finalPatches, true);
+      }
     };
 
+    activeCleanupRef.current?.();
+    activeCleanupRef.current = cleanup;
     window.addEventListener("mousemove", handleMove);
     window.addEventListener("mouseup", handleUp);
   };
+
+  const startMarqueeSelection = (e: ReactMouseEvent) => {
+    if (e.button !== 0) return;
+    onStartEditingElement(null);
+    setEditingTableCell(null);
+
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      if (!e.shiftKey) onSelectElements([]);
+      return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const startX = (startClientX - rect.left) / scale;
+    const startY = (startClientY - rect.top) / scale;
+    const baseSelection = e.shiftKey ? selectedElementIds : [];
+    let dragged = false;
+
+    const flushMarquee = () => {
+      marqueeRafRef.current = null;
+      setMarqueeBox(pendingMarqueeRef.current);
+      if (pendingMarqueeSelectionRef.current) {
+        onSelectElements(pendingMarqueeSelectionRef.current);
+      }
+    };
+
+    const handleMove = (moveEvt: MouseEvent) => {
+      if (!dragged) {
+        if (
+          Math.hypot(moveEvt.clientX - startClientX, moveEvt.clientY - startClientY) < 4
+        ) {
+          return;
+        }
+        dragged = true;
+      }
+
+      const currX = (moveEvt.clientX - rect.left) / scale;
+      const currY = (moveEvt.clientY - rect.top) / scale;
+      const box: MarqueeBox = {
+        x: Math.min(startX, currX),
+        y: Math.min(startY, currY),
+        width: Math.abs(currX - startX),
+        height: Math.abs(currY - startY),
+      };
+
+      const hitIds = slide.elements
+        .filter((el) => rectsIntersect(el, box))
+        .map((el) => el.id);
+
+      const merged =
+        baseSelection.length > 0
+          ? Array.from(new Set([...baseSelection, ...hitIds]))
+          : hitIds;
+
+      pendingMarqueeRef.current = box;
+      pendingMarqueeSelectionRef.current = merged;
+
+      if (marqueeRafRef.current === null) {
+        marqueeRafRef.current = requestAnimationFrame(flushMarquee);
+      }
+    };
+
+    const cleanup = () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mouseup", handleUp);
+      activeCleanupRef.current = null;
+    };
+
+    const handleUp = () => {
+      cleanup();
+      if (marqueeRafRef.current !== null) {
+        cancelAnimationFrame(marqueeRafRef.current);
+        marqueeRafRef.current = null;
+      }
+      pendingMarqueeRef.current = null;
+      const finalSel = pendingMarqueeSelectionRef.current;
+      pendingMarqueeSelectionRef.current = null;
+      setMarqueeBox(null);
+
+      if (dragged && finalSel) {
+        onSelectElements(finalSel);
+      } else if (!dragged && !e.shiftKey) {
+        onSelectElements([]);
+      }
+    };
+
+    activeCleanupRef.current?.();
+    activeCleanupRef.current = cleanup;
+    window.addEventListener("mousemove", handleMove);
+    window.addEventListener("mouseup", handleUp);
+  };
+
+  const singleSelection = selectedElementIds.length === 1;
 
   return (
     <div
       ref={viewportRef}
       className="deck-stage-viewport"
-      onMouseDown={() => {
-        onSelectElement(null);
-        onStartEditingElement(null);
-        setEditingTableCell(null);
+      onMouseDown={startMarqueeSelection}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onContextMenuRequest(e.clientX, e.clientY, null);
       }}
     >
       <div
@@ -281,7 +555,20 @@ export function SlideStage({
           }}
         >
           {sortedElements.map((element) => {
-            const isSelected = selectedElementId === element.id;
+            const override = liveOverrides[element.id];
+            const x = override?.x ?? element.x;
+            const y = override?.y ?? element.y;
+            const width = override?.width ?? element.width;
+            const height = override?.height ?? element.height;
+            const rotation = override?.rotation ?? element.rotation;
+
+            // Keep element object identity unchanged during move/rotate so memoized renderer skips work
+            const renderElement =
+              override && (override.width !== undefined || override.height !== undefined)
+                ? { ...element, width, height }
+                : element;
+
+            const isSelected = selectedSet.has(element.id);
             const isEditing = editingElementId === element.id;
 
             return (
@@ -291,24 +578,29 @@ export function SlideStage({
                   isEditing ? " is-editing" : ""
                 }`}
                 style={{
-                  left: element.x,
-                  top: element.y,
-                  width: element.width,
-                  height: element.height,
-                  transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
+                  left: x,
+                  top: y,
+                  width,
+                  height,
+                  transform: rotation ? `rotate(${rotation}deg)` : undefined,
                   zIndex: element.z_index,
                 }}
                 onMouseDown={(e) => startMove(e, element)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onContextMenuRequest(e.clientX, e.clientY, element.id);
+                }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
                   if ("TextBox" in element.kind || "Shape" in element.kind) {
-                    onSelectElement(element.id);
+                    onSelectElements([element.id]);
                     onStartEditingElement(element.id);
                   }
                 }}
               >
                 <SlideElementRenderer
-                  element={element}
+                  element={renderElement}
                   interactive
                   darkCanvasPreview={darkCanvasPreview}
                   isEditingText={isEditing}
@@ -323,7 +615,7 @@ export function SlideStage({
                     setEditingTableCell(null);
                   }}
                   onStartTableCellEdit={(row, col) => {
-                    onSelectElement(element.id);
+                    onSelectElements([element.id]);
                     onStartEditingElement(element.id);
                     setEditingTableCell({ elementId: element.id, row, col });
                   }}
@@ -332,7 +624,7 @@ export function SlideStage({
                   }
                 />
 
-                {isSelected && !isEditing ? (
+                {isSelected && singleSelection && !isEditing ? (
                   <>
                     <div
                       className="deck-rotate-stem"
@@ -364,6 +656,18 @@ export function SlideStage({
               </div>
             );
           })}
+
+          {marqueeBox ? (
+            <div
+              className="deck-marquee-box"
+              style={{
+                left: marqueeBox.x,
+                top: marqueeBox.y,
+                width: marqueeBox.width,
+                height: marqueeBox.height,
+              }}
+            />
+          ) : null}
 
           {/* Magnetic Smart Alignment Snap Guides */}
           {snapGuides.map((guide, idx) =>

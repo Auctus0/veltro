@@ -11,10 +11,11 @@ import {
   type ThemeMode,
 } from "@veltro/ui";
 import { AppWindow, Play } from "lucide-react";
-import { buildDeckRibbonTabs } from "./components/DeckRibbon.tsx";
+import { buildDeckRibbonTabs, type AlignMode } from "./components/DeckRibbon.tsx";
+import { ContextMenu } from "./components/ContextMenu.tsx";
 import { PresenterOverlay } from "./components/PresenterOverlay.tsx";
 import { SlideElementRenderer } from "./components/SlideElementRenderer.tsx";
-import { SlideStage } from "./components/SlideStage.tsx";
+import { SlideStage, type ElementPreviewOverride } from "./components/SlideStage.tsx";
 import { SlideThumbnails } from "./components/SlideThumbnails.tsx";
 import { SpeakerNotes } from "./components/SpeakerNotes.tsx";
 import {
@@ -119,9 +120,10 @@ function DeckWorkspace() {
     createEmptyPresentation()
   );
   const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
-  const [selectedElementId, setSelectedElementId] = useState<string | null>(null);
+  const [selectedElementIds, setSelectedElementIds] = useState<string[]>([]);
   const [editingElementId, setEditingElementId] = useState<string | null>(null);
-  const [clipboardElement, setClipboardElement] = useState<SlideElement | null>(null);
+  const [clipboardElements, setClipboardElements] = useState<SlideElement[]>([]);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
 
   const [past, setPast] = useState<Presentation[]>([]);
   const [future, setFuture] = useState<Presentation[]>([]);
@@ -141,12 +143,17 @@ function DeckWorkspace() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const presRef = useRef<Presentation>(presentation);
   presRef.current = presentation;
-  const dragBaseRef = useRef<Presentation | null>(null);
 
   const currentSlide = presentation.slides[activeSlideIndex] ?? presentation.slides[0];
+  const selectedSet = useMemo(() => new Set(selectedElementIds), [selectedElementIds]);
+  const selectedElements = useMemo(
+    () => currentSlide?.elements.filter((el) => selectedSet.has(el.id)) ?? [],
+    [currentSlide, selectedSet]
+  );
+  const primarySelectedId = selectedElementIds[selectedElementIds.length - 1] ?? null;
   const selectedElement = useMemo(
-    () => currentSlide?.elements.find((el) => el.id === selectedElementId) ?? null,
-    [currentSlide, selectedElementId]
+    () => currentSlide?.elements.find((el) => el.id === primarySelectedId) ?? null,
+    [currentSlide, primarySelectedId]
   );
 
   const refreshRecentFiles = useCallback(async () => {
@@ -173,34 +180,28 @@ function DeckWorkspace() {
     []
   );
 
-  const handleLiveUpdateElement = useCallback(
-    (id: string, patch: Partial<SlideElement>, commitHistory = false) => {
-      if (!dragBaseRef.current && !commitHistory) {
-        dragBaseRef.current = clonePresentation(presRef.current);
-      }
-      setPresentation((prev) => {
-        const slides = prev.slides.map((s, idx) => {
-          if (idx !== activeSlideIndex) return s;
-          return {
-            ...s,
-            elements: s.elements.map((el) => (el.id === id ? { ...el, ...patch } : el)),
-          };
-        });
-        return { ...prev, slides };
-      });
-      setIsDirty(true);
+  const handleCommitElementsPatch = useCallback(
+    (patches: Record<string, ElementPreviewOverride>, recordHistory = true) => {
+      if (Object.keys(patches).length === 0) return;
+      commitPresentation(
+        (prev) => ({
+          ...prev,
+          slides: prev.slides.map((s, idx) => {
+            if (idx !== activeSlideIndex) return s;
+            return {
+              ...s,
+              elements: s.elements.map((el) => {
+                const patch = patches[el.id];
+                return patch ? { ...el, ...patch } : el;
+              }),
+            };
+          }),
+        }),
+        recordHistory
+      );
     },
-    [activeSlideIndex]
+    [activeSlideIndex, commitPresentation]
   );
-
-  const handleCommitDragHistory = useCallback(() => {
-    if (dragBaseRef.current) {
-      const base = dragBaseRef.current;
-      dragBaseRef.current = null;
-      setPast((h) => [...h.slice(-(MAX_HISTORY - 1)), base]);
-      setFuture([]);
-    }
-  }, []);
 
   const handleUndo = useCallback(() => {
     setPast((prevPast) => {
@@ -209,7 +210,7 @@ function DeckWorkspace() {
       setFuture((f) => [clonePresentation(presRef.current), ...f.slice(0, MAX_HISTORY - 1)]);
       setPresentation(previous);
       setActiveSlideIndex((idx) => Math.min(idx, Math.max(0, previous.slides.length - 1)));
-      setSelectedElementId(null);
+      setSelectedElementIds([]);
       setEditingElementId(null);
       setIsDirty(true);
       return prevPast.slice(0, -1);
@@ -223,7 +224,7 @@ function DeckWorkspace() {
       setPast((p) => [...p.slice(-(MAX_HISTORY - 1)), clonePresentation(presRef.current)]);
       setPresentation(next);
       setActiveSlideIndex((idx) => Math.min(idx, Math.max(0, next.slides.length - 1)));
-      setSelectedElementId(null);
+      setSelectedElementIds([]);
       setEditingElementId(null);
       setIsDirty(true);
       return prevFuture.slice(1);
@@ -236,7 +237,7 @@ function DeckWorkspace() {
         loaded.slides.length > 0 ? loaded : createEmptyPresentation();
       setPresentation(normalized);
       setActiveSlideIndex(0);
-      setSelectedElementId(null);
+      setSelectedElementIds([]);
       setEditingElementId(null);
       setPast([]);
       setFuture([]);
@@ -501,7 +502,7 @@ function DeckWorkspace() {
         return { ...prev, slides };
       });
       setActiveSlideIndex(insertAt);
-      setSelectedElementId(null);
+      setSelectedElementIds([]);
       setEditingElementId(null);
     },
     [activeSlideIndex, commitPresentation]
@@ -519,7 +520,7 @@ function DeckWorkspace() {
         return { ...prev, slides };
       });
       setActiveSlideIndex(insertAt);
-      setSelectedElementId(null);
+      setSelectedElementIds([]);
       setEditingElementId(null);
     },
     [activeSlideIndex, commitPresentation]
@@ -537,7 +538,7 @@ function DeckWorkspace() {
         if (index === curr) return Math.max(0, curr - 1);
         return curr;
       });
-      setSelectedElementId(null);
+      setSelectedElementIds([]);
       setEditingElementId(null);
     },
     [activeSlideIndex, commitPresentation]
@@ -572,7 +573,7 @@ function DeckWorkspace() {
           idx === activeSlideIndex ? { ...s, elements: [...s.elements, element] } : s
         ),
       }));
-      setSelectedElementId(element.id);
+      setSelectedElementIds([element.id]);
       setEditingElementId(null);
     },
     [activeSlideIndex, commitPresentation]
@@ -715,7 +716,7 @@ function DeckWorkspace() {
 
   const handleUpdateTextStyle = useCallback(
     (patch: Partial<SlideTextStyle>) => {
-      if (!selectedElementId) return;
+      if (selectedElementIds.length === 0) return;
       commitPresentation((prev) => ({
         ...prev,
         slides: prev.slides.map((s, idx) => {
@@ -723,7 +724,7 @@ function DeckWorkspace() {
           return {
             ...s,
             elements: s.elements.map((el) => {
-              if (el.id !== selectedElementId) return el;
+              if (!selectedSet.has(el.id)) return el;
               if ("TextBox" in el.kind) {
                 return {
                   ...el,
@@ -752,12 +753,12 @@ function DeckWorkspace() {
         }),
       }));
     },
-    [activeSlideIndex, commitPresentation, selectedElementId]
+    [activeSlideIndex, commitPresentation, selectedElementIds.length, selectedSet]
   );
 
   const handleUpdateFillColor = useCallback(
     (color: string | null) => {
-      if (!selectedElementId) return;
+      if (selectedElementIds.length === 0) return;
       commitPresentation((prev) => ({
         ...prev,
         slides: prev.slides.map((s, idx) => {
@@ -765,7 +766,7 @@ function DeckWorkspace() {
           return {
             ...s,
             elements: s.elements.map((el) => {
-              if (el.id !== selectedElementId) return el;
+              if (!selectedSet.has(el.id)) return el;
               if ("TextBox" in el.kind) {
                 return { ...el, kind: { TextBox: { ...el.kind.TextBox, fill: color } } };
               }
@@ -781,12 +782,12 @@ function DeckWorkspace() {
         }),
       }));
     },
-    [activeSlideIndex, commitPresentation, selectedElementId]
+    [activeSlideIndex, commitPresentation, selectedElementIds.length, selectedSet]
   );
 
   const handleUpdateStrokeColor = useCallback(
     (color: string | null) => {
-      if (!selectedElementId) return;
+      if (selectedElementIds.length === 0) return;
       commitPresentation((prev) => ({
         ...prev,
         slides: prev.slides.map((s, idx) => {
@@ -794,7 +795,7 @@ function DeckWorkspace() {
           return {
             ...s,
             elements: s.elements.map((el) => {
-              if (el.id !== selectedElementId) return el;
+              if (!selectedSet.has(el.id)) return el;
               if ("TextBox" in el.kind) {
                 return { ...el, kind: { TextBox: { ...el.kind.TextBox, stroke: color } } };
               }
@@ -807,7 +808,7 @@ function DeckWorkspace() {
         }),
       }));
     },
-    [activeSlideIndex, commitPresentation, selectedElementId]
+    [activeSlideIndex, commitPresentation, selectedElementIds.length, selectedSet]
   );
 
   const handleUpdateElementText = useCallback(
@@ -859,57 +860,152 @@ function DeckWorkspace() {
 
   const handleReorderZ = useCallback(
     (action: "forward" | "backward" | "front" | "back") => {
-      if (!selectedElementId) return;
+      if (selectedElementIds.length === 0) return;
       commitPresentation((prev) => ({
         ...prev,
         slides: prev.slides.map((s, idx) => {
           if (idx !== activeSlideIndex) return s;
           const ordered = [...s.elements].sort((a, b) => a.z_index - b.z_index);
-          const pos = ordered.findIndex((el) => el.id === selectedElementId);
-          if (pos === -1) return s;
-          const [target] = ordered.splice(pos, 1);
-          if (action === "front") ordered.push(target);
-          else if (action === "back") ordered.unshift(target);
-          else if (action === "forward") ordered.splice(Math.min(ordered.length, pos + 1), 0, target);
-          else ordered.splice(Math.max(0, pos - 1), 0, target);
-          const reindexed = ordered.map((el, i) => ({ ...el, z_index: i + 1 }));
+          let nextOrdered: SlideElement[];
+          if (action === "front") {
+            const unselected = ordered.filter((el) => !selectedSet.has(el.id));
+            const selected = ordered.filter((el) => selectedSet.has(el.id));
+            nextOrdered = [...unselected, ...selected];
+          } else if (action === "back") {
+            const selected = ordered.filter((el) => selectedSet.has(el.id));
+            const unselected = ordered.filter((el) => !selectedSet.has(el.id));
+            nextOrdered = [...selected, ...unselected];
+          } else if (action === "forward") {
+            nextOrdered = [...ordered];
+            for (let i = nextOrdered.length - 2; i >= 0; i--) {
+              if (selectedSet.has(nextOrdered[i].id) && !selectedSet.has(nextOrdered[i + 1].id)) {
+                [nextOrdered[i], nextOrdered[i + 1]] = [nextOrdered[i + 1], nextOrdered[i]];
+              }
+            }
+          } else {
+            nextOrdered = [...ordered];
+            for (let i = 1; i < nextOrdered.length; i++) {
+              if (selectedSet.has(nextOrdered[i].id) && !selectedSet.has(nextOrdered[i - 1].id)) {
+                [nextOrdered[i - 1], nextOrdered[i]] = [nextOrdered[i], nextOrdered[i - 1]];
+              }
+            }
+          }
+          const reindexed = nextOrdered.map((el, i) => ({ ...el, z_index: i + 1 }));
           return { ...s, elements: reindexed };
         }),
       }));
     },
-    [activeSlideIndex, commitPresentation, selectedElementId]
+    [activeSlideIndex, commitPresentation, selectedElementIds.length, selectedSet]
   );
 
-  const handleDeleteElement = useCallback(() => {
-    if (!selectedElementId) return;
+  const handleAlignElements = useCallback(
+    (alignment: AlignMode) => {
+      if (selectedElements.length === 0) return;
+      const slideDims = getSlideDimensions(presRef.current.aspect_ratio);
+
+      const useCanvasBounds = selectedElements.length === 1;
+      const minX = useCanvasBounds ? 0 : Math.min(...selectedElements.map((el) => el.x));
+      const maxX = useCanvasBounds
+        ? slideDims.width
+        : Math.max(...selectedElements.map((el) => el.x + el.width));
+      const minY = useCanvasBounds ? 0 : Math.min(...selectedElements.map((el) => el.y));
+      const maxY = useCanvasBounds
+        ? slideDims.height
+        : Math.max(...selectedElements.map((el) => el.y + el.height));
+
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+
+      commitPresentation((prev) => ({
+        ...prev,
+        slides: prev.slides.map((s, idx) => {
+          if (idx !== activeSlideIndex) return s;
+          return {
+            ...s,
+            elements: s.elements.map((el) => {
+              if (!selectedSet.has(el.id)) return el;
+              switch (alignment) {
+                case "left":
+                  return { ...el, x: Math.round(minX) };
+                case "center":
+                  return { ...el, x: Math.round(centerX - el.width / 2) };
+                case "right":
+                  return { ...el, x: Math.round(maxX - el.width) };
+                case "top":
+                  return { ...el, y: Math.round(minY) };
+                case "middle":
+                  return { ...el, y: Math.round(centerY - el.height / 2) };
+                case "bottom":
+                  return { ...el, y: Math.round(maxY - el.height) };
+              }
+            }),
+          };
+        }),
+      }));
+    },
+    [activeSlideIndex, commitPresentation, selectedElements, selectedSet]
+  );
+
+  const handleDeleteElements = useCallback(() => {
+    if (selectedElementIds.length === 0) return;
     commitPresentation((prev) => ({
       ...prev,
       slides: prev.slides.map((s, idx) =>
         idx === activeSlideIndex
-          ? { ...s, elements: s.elements.filter((el) => el.id !== selectedElementId) }
+          ? { ...s, elements: s.elements.filter((el) => !selectedSet.has(el.id)) }
           : s
       ),
     }));
-    setSelectedElementId(null);
+    setSelectedElementIds([]);
     setEditingElementId(null);
-  }, [activeSlideIndex, commitPresentation, selectedElementId]);
+  }, [activeSlideIndex, commitPresentation, selectedElementIds.length, selectedSet]);
 
-  const handleCopyElement = useCallback(() => {
-    if (!selectedElement) return;
-    setClipboardElement(JSON.parse(JSON.stringify(selectedElement)) as SlideElement);
-  }, [selectedElement]);
+  const handleCopyElements = useCallback(() => {
+    if (selectedElements.length === 0) return;
+    const sorted = [...selectedElements].sort((a, b) => a.z_index - b.z_index);
+    setClipboardElements(JSON.parse(JSON.stringify(sorted)) as SlideElement[]);
+  }, [selectedElements]);
 
-  const handlePasteElement = useCallback(() => {
-    if (!clipboardElement) return;
-    const pasted = cloneElementWithNewId(clipboardElement, 24, nextZIndex());
-    appendElement(pasted);
-  }, [appendElement, clipboardElement, nextZIndex]);
+  const handleCutElements = useCallback(() => {
+    if (selectedElements.length === 0) return;
+    const sorted = [...selectedElements].sort((a, b) => a.z_index - b.z_index);
+    setClipboardElements(JSON.parse(JSON.stringify(sorted)) as SlideElement[]);
+    handleDeleteElements();
+  }, [handleDeleteElements, selectedElements]);
 
-  const handleDuplicateElement = useCallback(() => {
-    if (!selectedElement) return;
-    const dup = cloneElementWithNewId(selectedElement, 24, nextZIndex());
-    appendElement(dup);
-  }, [appendElement, nextZIndex, selectedElement]);
+  const handlePasteElements = useCallback(() => {
+    if (clipboardElements.length === 0) return;
+    let z = nextZIndex();
+    const pasted = clipboardElements.map((el) => cloneElementWithNewId(el, 24, z++));
+    commitPresentation((prev) => ({
+      ...prev,
+      slides: prev.slides.map((s, idx) =>
+        idx === activeSlideIndex ? { ...s, elements: [...s.elements, ...pasted] } : s
+      ),
+    }));
+    setSelectedElementIds(pasted.map((el) => el.id));
+    setEditingElementId(null);
+  }, [activeSlideIndex, clipboardElements, commitPresentation, nextZIndex]);
+
+  const handleDuplicateElements = useCallback(() => {
+    if (selectedElements.length === 0) return;
+    const sorted = [...selectedElements].sort((a, b) => a.z_index - b.z_index);
+    let z = nextZIndex();
+    const duplicated = sorted.map((el) => cloneElementWithNewId(el, 24, z++));
+    commitPresentation((prev) => ({
+      ...prev,
+      slides: prev.slides.map((s, idx) =>
+        idx === activeSlideIndex ? { ...s, elements: [...s.elements, ...duplicated] } : s
+      ),
+    }));
+    setSelectedElementIds(duplicated.map((el) => el.id));
+    setEditingElementId(null);
+  }, [activeSlideIndex, commitPresentation, nextZIndex, selectedElements]);
+
+  const handleSelectAllElements = useCallback(() => {
+    if (!currentSlide || editingElementId) return;
+    setSelectedElementIds(currentSlide.elements.map((el) => el.id));
+  }, [currentSlide, editingElementId]);
 
   // Design & Transitions
   const handleChangeAspectRatio = useCallback(
@@ -1031,7 +1127,7 @@ function DeckWorkspace() {
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
-      if (!selectedElement) return;
+      if (selectedElementIds.length === 0) return;
       commitPresentation((prev) => ({
         ...prev,
         slides: prev.slides.map((s, idx) => {
@@ -1039,13 +1135,13 @@ function DeckWorkspace() {
           return {
             ...s,
             elements: s.elements.map((el) =>
-              el.id === selectedElement.id ? { ...el, x: el.x + dx, y: el.y + dy } : el
+              selectedSet.has(el.id) ? { ...el, x: el.x + dx, y: el.y + dy } : el
             ),
           };
         }),
       }));
     },
-    [activeSlideIndex, commitPresentation, selectedElement]
+    [activeSlideIndex, commitPresentation, selectedElementIds.length, selectedSet]
   );
 
   // Keyboard Shortcuts
@@ -1058,9 +1154,11 @@ function DeckWorkspace() {
       { key: "z", mod: true, handler: handleUndo },
       { key: "y", mod: true, handler: handleRedo },
       { key: "z", mod: true, shift: true, handler: handleRedo },
-      { key: "c", mod: true, handler: handleCopyElement },
-      { key: "v", mod: true, handler: handlePasteElement },
-      { key: "d", mod: true, handler: handleDuplicateElement },
+      { key: "x", mod: true, handler: handleCutElements },
+      { key: "c", mod: true, handler: handleCopyElements },
+      { key: "v", mod: true, handler: handlePasteElements },
+      { key: "d", mod: true, handler: handleDuplicateElements },
+      { key: "a", mod: true, handler: handleSelectAllElements },
       {
         key: "b",
         mod: true,
@@ -1106,13 +1204,13 @@ function DeckWorkspace() {
       {
         key: "Delete",
         handler: () => {
-          if (selectedElementId && !editingElementId) handleDeleteElement();
+          if (selectedElementIds.length > 0 && !editingElementId) handleDeleteElements();
         },
       },
       {
         key: "Backspace",
         handler: () => {
-          if (selectedElementId && !editingElementId) handleDeleteElement();
+          if (selectedElementIds.length > 0 && !editingElementId) handleDeleteElements();
         },
       },
       { key: "ArrowLeft", handler: () => nudgeSelected(-2, 0) },
@@ -1138,6 +1236,27 @@ function DeckWorkspace() {
     !backstageOpen && !isPresenting
   );
 
+  const handleSelectSlideFromThumbs = useCallback((idx: number) => {
+    setActiveSlideIndex(idx);
+    setSelectedElementIds([]);
+    setEditingElementId(null);
+  }, []);
+
+  const handleAddDefaultSlide = useCallback(() => {
+    handleAddSlide("TitleAndContent");
+  }, [handleAddSlide]);
+
+  const handleContextMenuRequest = useCallback(
+    (x: number, y: number, targetElementId: string | null) => {
+      if (targetElementId && !selectedSet.has(targetElementId)) {
+        setSelectedElementIds([targetElementId]);
+        setEditingElementId(null);
+      }
+      setContextMenu({ x, y });
+    },
+    [selectedSet]
+  );
+
   const ribbonTabs = useMemo(
     () =>
       buildDeckRibbonTabs({
@@ -1149,14 +1268,16 @@ function DeckWorkspace() {
         slideBackground: currentSlide?.background_color ?? "#FFFFFF",
         slideTransition: currentSlide?.transition ?? "None",
         selectedElement,
+        selectedCount: selectedElementIds.length,
         onAddSlide: handleAddSlide,
         onDuplicateSlide: () => handleDuplicateSlide(activeSlideIndex),
         onDeleteSlide: () => handleDeleteSlide(activeSlideIndex),
         onUpdateTextStyle: handleUpdateTextStyle,
         onUpdateFillColor: handleUpdateFillColor,
         onUpdateStrokeColor: handleUpdateStrokeColor,
+        onAlignElements: handleAlignElements,
         onReorderZ: handleReorderZ,
-        onDeleteElement: handleDeleteElement,
+        onDeleteElement: handleDeleteElements,
         onAddTextBox: handleAddTextBox,
         onAddShape: handleAddShape,
         onTriggerImageUpload: () => imageInputRef.current?.click(),
@@ -1180,13 +1301,14 @@ function DeckWorkspace() {
       handleAddSlide,
       handleAddTable,
       handleAddTextBox,
+      handleAlignElements,
       handleApplyTheme,
       handleApplyTransitionToAll,
       handleChangeAspectRatio,
       handleChangeSlideBackground,
       handleChangeTransition,
       handleDarkCanvasChange,
-      handleDeleteElement,
+      handleDeleteElements,
       handleDeleteSlide,
       handleDuplicateSlide,
       handleReorderZ,
@@ -1198,6 +1320,7 @@ function DeckWorkspace() {
       presentation.slides.length,
       presentation.theme_id,
       selectedElement,
+      selectedElementIds.length,
       theme,
     ]
   );
@@ -1346,12 +1469,8 @@ function DeckWorkspace() {
             activeSlideIndex={activeSlideIndex}
             theme={theme}
             darkCanvas={darkCanvas}
-            onSelectSlide={(idx) => {
-              setActiveSlideIndex(idx);
-              setSelectedElementId(null);
-              setEditingElementId(null);
-            }}
-            onAddSlide={() => handleAddSlide("TitleAndContent")}
+            onSelectSlide={handleSelectSlideFromThumbs}
+            onAddSlide={handleAddDefaultSlide}
             onDuplicateSlide={handleDuplicateSlide}
             onDeleteSlide={handleDeleteSlide}
             onReorderSlide={handleReorderSlide}
@@ -1365,14 +1484,14 @@ function DeckWorkspace() {
                 zoom={zoom}
                 theme={theme}
                 darkCanvas={darkCanvas}
-                selectedElementId={selectedElementId}
+                selectedElementIds={selectedElementIds}
                 editingElementId={editingElementId}
-                onSelectElement={setSelectedElementId}
+                onSelectElements={setSelectedElementIds}
                 onStartEditingElement={setEditingElementId}
-                onUpdateElement={handleLiveUpdateElement}
+                onCommitElementsPatch={handleCommitElementsPatch}
                 onUpdateElementText={handleUpdateElementText}
                 onUpdateTableCell={handleUpdateTableCell}
-                onCommitHistory={handleCommitDragHistory}
+                onContextMenuRequest={handleContextMenuRequest}
               />
             ) : null}
 
@@ -1394,6 +1513,21 @@ function DeckWorkspace() {
           onExit={() => setPresenterStartIndex(null)}
         />
       ) : null}
+
+      <ContextMenu
+        open={contextMenu !== null}
+        x={contextMenu?.x ?? 0}
+        y={contextMenu?.y ?? 0}
+        hasSelection={selectedElementIds.length > 0}
+        canPaste={clipboardElements.length > 0}
+        onClose={() => setContextMenu(null)}
+        onCut={handleCutElements}
+        onCopy={handleCopyElements}
+        onPaste={handlePasteElements}
+        onDuplicate={handleDuplicateElements}
+        onReorderZ={handleReorderZ}
+        onDelete={handleDeleteElements}
+      />
 
       {/* Print-only view: one slide per page */}
       <div className="deck-print-slides" aria-hidden="true">

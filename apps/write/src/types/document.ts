@@ -25,6 +25,9 @@ export interface TextRun {
   font_size_pt: number | null;
   color: string | null;
   highlight: string | null;
+  superscript?: boolean;
+  subscript?: boolean;
+  link?: string | null;
 }
 
 export interface DocTableCell {
@@ -45,6 +48,9 @@ export type DocBlock =
         align: TextAlign;
         line_spacing: number;
         runs: TextRun[];
+        blockquote?: boolean;
+        horizontal_rule?: boolean;
+        indent_level?: number;
       };
     }
   | { BulletList: { items: TextRun[][] } }

@@ -1,6 +1,80 @@
 //! AST and token types for Excel-compatible formulas.
 
-use crate::types::{col_to_letters, FormulaError};
+use crate::types::{col_to_letters, FormulaError, MAX_COL, MAX_ROW};
+
+/// Structural row/column insertion or deletion operation for formula reference shifting.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum StructuralOp {
+    InsertRows { at: u32, count: u32 },
+    DeleteRows { at: u32, count: u32 },
+    InsertCols { at: u32, count: u32 },
+    DeleteCols { at: u32, count: u32 },
+}
+
+fn shift_axis_point(val: u32, at: u32, count: u32, is_insert: bool, max_val: u32) -> Option<u32> {
+    if is_insert {
+        if val >= at {
+            let next = val.saturating_add(count);
+            if next > max_val {
+                None
+            } else {
+                Some(next)
+            }
+        } else {
+            Some(val)
+        }
+    } else {
+        let end_del = at.saturating_add(count);
+        if val < at {
+            Some(val)
+        } else if val < end_del {
+            None
+        } else {
+            Some(val - count)
+        }
+    }
+}
+
+fn shift_axis_range(
+    lo: u32,
+    hi: u32,
+    at: u32,
+    count: u32,
+    is_insert: bool,
+    max_val: u32,
+) -> Option<(u32, u32)> {
+    if is_insert {
+        if hi < at {
+            Some((lo, hi))
+        } else if lo >= at {
+            let next_lo = lo.saturating_add(count);
+            if next_lo > max_val {
+                None
+            } else {
+                Some((next_lo, hi.saturating_add(count).min(max_val)))
+            }
+        } else {
+            Some((lo, hi.saturating_add(count).min(max_val)))
+        }
+    } else {
+        let end_del = at.saturating_add(count);
+        if hi < at {
+            Some((lo, hi))
+        } else if lo >= at && hi < end_del {
+            None
+        } else if lo >= end_del {
+            Some((lo - count, hi - count))
+        } else if lo < at && hi >= end_del {
+            Some((lo, hi - count))
+        } else if lo < at {
+            // hi is inside at..end_del
+            Some((lo, at.saturating_sub(1)))
+        } else {
+            // lo is inside at..end_del, hi >= end_del
+            Some((at, hi - count))
+        }
+    }
+}
 
 /// Binary operators ordered by precedence.
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -172,6 +246,137 @@ impl Expr {
             Expr::Call { name, args } => Expr::Call {
                 name: name.clone(),
                 args: args.iter().map(|a| a.shift_relative(d_row, d_col)).collect(),
+            },
+            other => other.clone(),
+        }
+    }
+
+    /// Shifts all references targeting `target_sheet` (including `$` anchors) for structural row/col mutations.
+    pub fn shift_structural<F>(
+        &self,
+        op: StructuralOp,
+        formula_sheet: usize,
+        target_sheet: usize,
+        resolve_sheet: &F,
+    ) -> Self
+    where
+        F: Fn(&str) -> Option<usize>,
+    {
+        let targets_sheet = |sheet_opt: &Option<String>| -> bool {
+            match sheet_opt {
+                None => formula_sheet == target_sheet,
+                Some(name) => resolve_sheet(name) == Some(target_sheet),
+            }
+        };
+
+        match self {
+            Expr::Cell(c) => {
+                if !targets_sheet(&c.sheet) {
+                    return self.clone();
+                }
+                let mut next = c.clone();
+                match op {
+                    StructuralOp::InsertRows { at, count } => {
+                        match shift_axis_point(c.row, at, count, true, MAX_ROW) {
+                            Some(r) => next.row = r,
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                    StructuralOp::DeleteRows { at, count } => {
+                        match shift_axis_point(c.row, at, count, false, MAX_ROW) {
+                            Some(r) => next.row = r,
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                    StructuralOp::InsertCols { at, count } => {
+                        match shift_axis_point(c.col, at, count, true, MAX_COL) {
+                            Some(col) => next.col = col,
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                    StructuralOp::DeleteCols { at, count } => {
+                        match shift_axis_point(c.col, at, count, false, MAX_COL) {
+                            Some(col) => next.col = col,
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                }
+                Expr::Cell(next)
+            }
+            Expr::Range(r) => {
+                if !targets_sheet(&r.sheet) {
+                    return self.clone();
+                }
+                let mut next = r.clone();
+                let r_min = r.start.row.min(r.end.row);
+                let r_max = r.start.row.max(r.end.row);
+                let c_min = r.start.col.min(r.end.col);
+                let c_max = r.start.col.max(r.end.col);
+                match op {
+                    StructuralOp::InsertRows { at, count } => {
+                        match shift_axis_range(r_min, r_max, at, count, true, MAX_ROW) {
+                            Some((n0, n1)) => {
+                                next.start.row = n0;
+                                next.end.row = n1;
+                            }
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                    StructuralOp::DeleteRows { at, count } => {
+                        match shift_axis_range(r_min, r_max, at, count, false, MAX_ROW) {
+                            Some((n0, n1)) => {
+                                next.start.row = n0;
+                                next.end.row = n1;
+                            }
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                    StructuralOp::InsertCols { at, count } => {
+                        match shift_axis_range(c_min, c_max, at, count, true, MAX_COL) {
+                            Some((n0, n1)) => {
+                                next.start.col = n0;
+                                next.end.col = n1;
+                            }
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                    StructuralOp::DeleteCols { at, count } => {
+                        match shift_axis_range(c_min, c_max, at, count, false, MAX_COL) {
+                            Some((n0, n1)) => {
+                                next.start.col = n0;
+                                next.end.col = n1;
+                            }
+                            None => return Expr::Error(FormulaError::Ref),
+                        }
+                    }
+                }
+                Expr::Range(next)
+            }
+            Expr::Unary { op: uop, expr } => Expr::Unary {
+                op: *uop,
+                expr: Box::new(expr.shift_structural(op, formula_sheet, target_sheet, resolve_sheet)),
+            },
+            Expr::Percent(inner) => Expr::Percent(Box::new(inner.shift_structural(
+                op,
+                formula_sheet,
+                target_sheet,
+                resolve_sheet,
+            ))),
+            Expr::Binary {
+                op: bop,
+                left,
+                right,
+            } => Expr::Binary {
+                op: *bop,
+                left: Box::new(left.shift_structural(op, formula_sheet, target_sheet, resolve_sheet)),
+                right: Box::new(right.shift_structural(op, formula_sheet, target_sheet, resolve_sheet)),
+            },
+            Expr::Call { name, args } => Expr::Call {
+                name: name.clone(),
+                args: args
+                    .iter()
+                    .map(|a| a.shift_structural(op, formula_sheet, target_sheet, resolve_sheet))
+                    .collect(),
             },
             other => other.clone(),
         }

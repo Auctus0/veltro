@@ -4,12 +4,14 @@ use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-use crate::ast::Expr;
+use crate::ast::{Expr, StructuralOp};
 use crate::eval::{collect_references, eval_expr, EvalContext};
 use crate::format::{format_value, CellStyle};
 use crate::graph::DependencyGraph;
 use crate::parser::parse_formula;
-use crate::types::{CellAddr, CellRange, EngineError, FormulaError, Value, ValueType};
+use crate::types::{
+    CellAddr, CellRange, EngineError, FormulaError, Value, ValueType, MAX_COL, MAX_ROW,
+};
 
 /// Frozen pane row/column split coordinates (number of frozen rows/cols from top/left).
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -448,6 +450,452 @@ impl SpreadsheetEngine {
     ) -> Result<(), EngineError> {
         self.sheet_mut(sheet)?.freeze_panes = freeze;
         Ok(())
+    }
+
+    fn cell_to_viewport(row: u32, col: u32, cell: &CellData) -> ViewportCell {
+        let display = format_value(&cell.value, &cell.style.number_format);
+        ViewportCell {
+            row,
+            col,
+            raw: cell.raw.clone(),
+            display,
+            value: cell.value.clone(),
+            value_type: cell.value.value_type(),
+            style: cell.style.clone(),
+        }
+    }
+
+    /// Returns ONLY cells present in `sheet.cells` inside `(r0..=r1, c0..=c1)` in row-major order.
+    pub fn get_viewport_sparse(
+        &self,
+        sheet_idx: usize,
+        r0: u32,
+        r1: u32,
+        c0: u32,
+        c1: u32,
+    ) -> Result<Vec<ViewportCell>, EngineError> {
+        let sheet = self.sheet(sheet_idx)?;
+        let r1 = r1.min(MAX_ROW);
+        let c1 = c1.min(MAX_COL);
+        if r1 < r0 || c1 < c0 {
+            return Ok(Vec::new());
+        }
+        let viewport_area = ((r1 - r0 + 1) as u64) * ((c1 - c0 + 1) as u64);
+        let mut out = Vec::new();
+        if (sheet.cells.len() as u64) < viewport_area {
+            for (&(r, c), cell) in &sheet.cells {
+                if r >= r0 && r <= r1 && c >= c0 && c <= c1 {
+                    out.push(Self::cell_to_viewport(r, c, cell));
+                }
+            }
+            out.sort_unstable_by_key(|v| (v.row, v.col));
+        } else {
+            for r in r0..=r1 {
+                for c in c0..=c1 {
+                    if let Some(cell) = sheet.cells.get(&(r, c)) {
+                        out.push(Self::cell_to_viewport(r, c, cell));
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// Inserts `count` rows at `at_row`, shifting cells, sizes, merges, hidden rows, and formula refs.
+    pub fn insert_rows(
+        &mut self,
+        sheet_idx: usize,
+        at_row: u32,
+        count: u32,
+    ) -> Result<(), EngineError> {
+        self.apply_structural_op(
+            sheet_idx,
+            StructuralOp::InsertRows {
+                at: at_row,
+                count,
+            },
+        )
+    }
+
+    /// Deletes `count` rows starting at `at_row`, shifting cells, sizes, merges, hidden rows, and formula refs.
+    pub fn delete_rows(
+        &mut self,
+        sheet_idx: usize,
+        at_row: u32,
+        count: u32,
+    ) -> Result<(), EngineError> {
+        self.apply_structural_op(
+            sheet_idx,
+            StructuralOp::DeleteRows {
+                at: at_row,
+                count,
+            },
+        )
+    }
+
+    /// Inserts `count` columns at `at_col`, shifting cells, widths, merges, and formula refs.
+    pub fn insert_cols(
+        &mut self,
+        sheet_idx: usize,
+        at_col: u32,
+        count: u32,
+    ) -> Result<(), EngineError> {
+        self.apply_structural_op(
+            sheet_idx,
+            StructuralOp::InsertCols {
+                at: at_col,
+                count,
+            },
+        )
+    }
+
+    /// Deletes `count` columns starting at `at_col`, shifting cells, widths, merges, and formula refs.
+    pub fn delete_cols(
+        &mut self,
+        sheet_idx: usize,
+        at_col: u32,
+        count: u32,
+    ) -> Result<(), EngineError> {
+        self.apply_structural_op(
+            sheet_idx,
+            StructuralOp::DeleteCols {
+                at: at_col,
+                count,
+            },
+        )
+    }
+
+    fn apply_structural_op(
+        &mut self,
+        sheet_idx: usize,
+        op: StructuralOp,
+    ) -> Result<(), EngineError> {
+        if sheet_idx >= self.sheets.len() {
+            return Err(EngineError::SheetNotFound(sheet_idx));
+        }
+        let count = match op {
+            StructuralOp::InsertRows { count, .. }
+            | StructuralOp::DeleteRows { count, .. }
+            | StructuralOp::InsertCols { count, .. }
+            | StructuralOp::DeleteCols { count, .. } => count,
+        };
+        if count == 0 {
+            return Ok(());
+        }
+
+        {
+            let sheet = &mut self.sheets[sheet_idx];
+            match op {
+                StructuralOp::InsertRows { at, count } => {
+                    let old_cells = std::mem::take(&mut sheet.cells);
+                    for ((r, c), cell) in old_cells {
+                        let new_r = if r >= at { r.saturating_add(count) } else { r };
+                        if new_r <= MAX_ROW {
+                            sheet.cells.insert((new_r, c), cell);
+                        }
+                    }
+                    let old_heights = std::mem::take(&mut sheet.row_heights);
+                    for (r, h) in old_heights {
+                        let new_r = if r >= at { r.saturating_add(count) } else { r };
+                        if new_r <= MAX_ROW {
+                            sheet.row_heights.insert(new_r, h);
+                        }
+                    }
+                    let old_hidden = std::mem::take(&mut sheet.hidden_rows);
+                    for r in old_hidden {
+                        let new_r = if r >= at { r.saturating_add(count) } else { r };
+                        if new_r <= MAX_ROW {
+                            sheet.hidden_rows.insert(new_r);
+                        }
+                    }
+                    sheet.merges.retain_mut(|m| {
+                        if m.start_row >= at {
+                            let next = m.start_row.saturating_add(count);
+                            if next > MAX_ROW {
+                                return false;
+                            }
+                            m.start_row = next;
+                        }
+                        if m.end_row >= at {
+                            m.end_row = m.end_row.saturating_add(count).min(MAX_ROW);
+                        }
+                        m.end_row >= m.start_row
+                    });
+                }
+                StructuralOp::DeleteRows { at, count } => {
+                    let end_del = at.saturating_add(count);
+                    let old_cells = std::mem::take(&mut sheet.cells);
+                    for ((r, c), cell) in old_cells {
+                        if r < at {
+                            sheet.cells.insert((r, c), cell);
+                        } else if r >= end_del {
+                            sheet.cells.insert((r - count, c), cell);
+                        }
+                    }
+                    let old_heights = std::mem::take(&mut sheet.row_heights);
+                    for (r, h) in old_heights {
+                        if r < at {
+                            sheet.row_heights.insert(r, h);
+                        } else if r >= end_del {
+                            sheet.row_heights.insert(r - count, h);
+                        }
+                    }
+                    let old_hidden = std::mem::take(&mut sheet.hidden_rows);
+                    for r in old_hidden {
+                        if r < at {
+                            sheet.hidden_rows.insert(r);
+                        } else if r >= end_del {
+                            sheet.hidden_rows.insert(r - count);
+                        }
+                    }
+                    sheet.merges.retain_mut(|m| {
+                        if m.start_row >= at && m.end_row < end_del {
+                            return false;
+                        }
+                        if m.start_row >= end_del {
+                            m.start_row -= count;
+                        } else if m.start_row >= at {
+                            m.start_row = at;
+                        }
+                        if m.end_row >= end_del {
+                            m.end_row -= count;
+                        } else if m.end_row >= at {
+                            m.end_row = at.saturating_sub(1);
+                        }
+                        m.end_row >= m.start_row
+                    });
+                }
+                StructuralOp::InsertCols { at, count } => {
+                    let old_cells = std::mem::take(&mut sheet.cells);
+                    for ((r, c), cell) in old_cells {
+                        let new_c = if c >= at { c.saturating_add(count) } else { c };
+                        if new_c <= MAX_COL {
+                            sheet.cells.insert((r, new_c), cell);
+                        }
+                    }
+                    let old_widths = std::mem::take(&mut sheet.col_widths);
+                    for (c, w) in old_widths {
+                        let new_c = if c >= at { c.saturating_add(count) } else { c };
+                        if new_c <= MAX_COL {
+                            sheet.col_widths.insert(new_c, w);
+                        }
+                    }
+                    sheet.merges.retain_mut(|m| {
+                        if m.start_col >= at {
+                            let next = m.start_col.saturating_add(count);
+                            if next > MAX_COL {
+                                return false;
+                            }
+                            m.start_col = next;
+                        }
+                        if m.end_col >= at {
+                            m.end_col = m.end_col.saturating_add(count).min(MAX_COL);
+                        }
+                        m.end_col >= m.start_col
+                    });
+                }
+                StructuralOp::DeleteCols { at, count } => {
+                    let end_del = at.saturating_add(count);
+                    let old_cells = std::mem::take(&mut sheet.cells);
+                    for ((r, c), cell) in old_cells {
+                        if c < at {
+                            sheet.cells.insert((r, c), cell);
+                        } else if c >= end_del {
+                            sheet.cells.insert((r, c - count), cell);
+                        }
+                    }
+                    let old_widths = std::mem::take(&mut sheet.col_widths);
+                    for (c, w) in old_widths {
+                        if c < at {
+                            sheet.col_widths.insert(c, w);
+                        } else if c >= end_del {
+                            sheet.col_widths.insert(c - count, w);
+                        }
+                    }
+                    sheet.merges.retain_mut(|m| {
+                        if m.start_col >= at && m.end_col < end_del {
+                            return false;
+                        }
+                        if m.start_col >= end_del {
+                            m.start_col -= count;
+                        } else if m.start_col >= at {
+                            m.start_col = at;
+                        }
+                        if m.end_col >= end_del {
+                            m.end_col -= count;
+                        } else if m.end_col >= at {
+                            m.end_col = at.saturating_sub(1);
+                        }
+                        m.end_col >= m.start_col
+                    });
+                }
+            }
+        }
+
+        // Shift formula references across all sheets targeting `sheet_idx`
+        let sheet_names: Vec<String> = self.sheets.iter().map(|s| s.name.clone()).collect();
+        let resolve = |name: &str| {
+            sheet_names
+                .iter()
+                .position(|s| s.eq_ignore_ascii_case(name))
+        };
+        for (s_idx, s) in self.sheets.iter_mut().enumerate() {
+            for cell in s.cells.values_mut() {
+                if !cell.raw.starts_with('=') {
+                    continue;
+                }
+                if cell.parsed.is_none() {
+                    cell.parsed = Some(parse_formula(&cell.raw));
+                }
+                if let Some(Ok(ref expr)) = cell.parsed {
+                    let shifted = expr.shift_structural(op, s_idx, sheet_idx, &resolve);
+                    if &shifted != expr {
+                        cell.raw = shifted.to_formula_string();
+                        cell.parsed = Some(Ok(shifted));
+                    }
+                }
+            }
+        }
+
+        self.rebuild_all_dependencies();
+        self.recalculate_all();
+        Ok(())
+    }
+
+    /// Excel-accurate `Ctrl+Arrow` jump across sparse populated blocks up to `MAX_ROW`/`MAX_COL`.
+    pub fn find_edge_cell(
+        &self,
+        sheet_idx: usize,
+        row: u32,
+        col: u32,
+        dr: i32,
+        dc: i32,
+    ) -> Result<(u32, u32), EngineError> {
+        let sheet = self.sheet(sheet_idx)?;
+        let row = row.min(MAX_ROW);
+        let col = col.min(MAX_COL);
+        if dr == 0 && dc == 0 {
+            return Ok((row, col));
+        }
+
+        let is_populated = |r: u32, c: u32| -> bool {
+            if sheet.hidden_rows.contains(&r) {
+                return false;
+            }
+            sheet
+                .cells
+                .get(&(r, c))
+                .is_some_and(|cell| !cell.raw.is_empty() || !cell.value.is_empty())
+        };
+
+        if dr != 0 {
+            let step = dr.signum();
+            if (step < 0 && row == 0) || (step > 0 && row == MAX_ROW) {
+                return Ok((row, col));
+            }
+            let mut pop_rows: Vec<u32> = sheet
+                .cells
+                .iter()
+                .filter_map(|(&(r, c), cell)| {
+                    if c == col
+                        && !sheet.hidden_rows.contains(&r)
+                        && (!cell.raw.is_empty() || !cell.value.is_empty())
+                    {
+                        Some(r)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            pop_rows.sort_unstable();
+            pop_rows.dedup();
+
+            let cur_pop = is_populated(row, col);
+            let next_row = (row as i64 + step as i64) as u32;
+            let next_pop = is_populated(next_row, col);
+
+            if cur_pop && next_pop {
+                if let Ok(mut idx) = pop_rows.binary_search(&row) {
+                    if step > 0 {
+                        while idx + 1 < pop_rows.len() && pop_rows[idx + 1] == pop_rows[idx] + 1 {
+                            idx += 1;
+                        }
+                        return Ok((pop_rows[idx], col));
+                    } else {
+                        while idx > 0 && pop_rows[idx - 1] + 1 == pop_rows[idx] {
+                            idx -= 1;
+                        }
+                        return Ok((pop_rows[idx], col));
+                    }
+                }
+            }
+
+            if step > 0 {
+                let pos = pop_rows.partition_point(|&r| r <= row);
+                if pos < pop_rows.len() {
+                    return Ok((pop_rows[pos], col));
+                }
+                return Ok((MAX_ROW, col));
+            } else {
+                let pos = pop_rows.partition_point(|&r| r < row);
+                if pos > 0 {
+                    return Ok((pop_rows[pos - 1], col));
+                }
+                return Ok((0, col));
+            }
+        }
+
+        let step = dc.signum();
+        if (step < 0 && col == 0) || (step > 0 && col == MAX_COL) {
+            return Ok((row, col));
+        }
+        let mut pop_cols: Vec<u32> = sheet
+            .cells
+            .iter()
+            .filter_map(|(&(r, c), cell)| {
+                if r == row && (!cell.raw.is_empty() || !cell.value.is_empty()) {
+                    Some(c)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        pop_cols.sort_unstable();
+        pop_cols.dedup();
+
+        let cur_pop = is_populated(row, col);
+        let next_col = (col as i64 + step as i64) as u32;
+        let next_pop = is_populated(row, next_col);
+
+        if cur_pop && next_pop {
+            if let Ok(mut idx) = pop_cols.binary_search(&col) {
+                if step > 0 {
+                    while idx + 1 < pop_cols.len() && pop_cols[idx + 1] == pop_cols[idx] + 1 {
+                        idx += 1;
+                    }
+                    return Ok((row, pop_cols[idx]));
+                } else {
+                    while idx > 0 && pop_cols[idx - 1] + 1 == pop_cols[idx] {
+                        idx -= 1;
+                    }
+                    return Ok((row, pop_cols[idx]));
+                }
+            }
+        }
+
+        if step > 0 {
+            let pos = pop_cols.partition_point(|&c| c <= col);
+            if pos < pop_cols.len() {
+                return Ok((row, pop_cols[pos]));
+            }
+            Ok((row, MAX_COL))
+        } else {
+            let pos = pop_cols.partition_point(|&c| c < col);
+            if pos > 0 {
+                return Ok((row, pop_cols[pos - 1]));
+            }
+            Ok((row, 0))
+        }
     }
 
     /// Returns viewport cells for `(r0..=r1, c0..=c1)` in row-major order.

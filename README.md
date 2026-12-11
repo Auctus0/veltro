@@ -52,20 +52,20 @@ office/
 
 ### Veltro Write
 
-- TipTap v3 tabanlı zengin metin düzenleme: başlık düzeyleri, kalın/italik/altı çizili/üstü çizili biçimlendirme, metin ve vurgu rengi, yazı tipi ve punto seçimi, hizalama, madde işaretli ve numaralı listeler, tablo ve görsel ekleme.
-- Sayfa ve yazdırma denetimi: A4 ve Letter sayfa boyutları, dikey/yatay yönlendirme, kenar boşluğu önayarları (Normal 25,4 mm, Dar 12,7 mm, Geniş 38,1 mm), üstbilgi/altbilgi, sayfa numaralandırma, cetvel, yakınlaştırma ve bul/değiştir.
+- TipTap v3 tabanlı zengin metin düzenleme: başlık düzeyleri, kalın/italik/altı çizili/üstü çizili/üst simge/alt simge biçimlendirme, metin ve vurgu rengi, yazı tipi ve punto seçimi, hizalama, alıntı, girinti düzeyi, madde işaretli ve numaralı listeler, yatay çizgi, köprü (`Ctrl+K`), tablo ve görsel ekleme.
+- Çoklu sayfa düzeni ve yazdırma denetimi: otomatik taşma sayfalama, **Boş Sayfa** ve sayfa sonu (`Ctrl+Enter`) ekleme, sayfa başına altbilgi/numaralandırma, A4/Letter boyutları, dikey/yatay yönlendirme, kenar boşluğu önayarları (Normal 25,4 mm, Dar 12,7 mm, Geniş 38,1 mm), cetvel, sağ tık bağlam menüsü, yakınlaştırma ve bul/değiştir.
 
 ### Veltro Grid
 
-- Sanallaştırılmış HTML5 Canvas tablo görünümü: Excel uyumlu `1.048.576` satır ve `16.384` sütun (`A1`–`XFD1048576`) adresi, bölme dondurma, hücre birleştirme, satır yüksekliği ve sütun genişliği ayarlama.
-- 77 İngilizce Excel fonksiyonu: Matematik/İstatistik (27), Mantıksal (14), Arama/Başvuru (9), Metin (18) ve Tarih/Saat (9) kategorilerinde tam formül değerlendirme ve bağımlılık grafiği tabanlı yeniden hesaplama.
-- Çoklu sayfa yönetimi, aralık sıralama ve sütun değerine göre filtreleme, çubuk (`Bar`), çizgi (`Line`) ve pasta (`Pie`) grafik katmanları, UTF-8 BOM destekli CSV içe/dışa aktarma ve durum çubuğunda seçim istatistikleri.
+- Kademeli genişleyen sanallaştırılmış HTML5 Canvas tablo görünümü: Excel uyumlu `1.048.576` satır ve `16.384` sütun (`A1`–`XFD1048576`) adresi, seyrek (sparse) viewport IPC ve delta geri al/yinele, `O(log k)` sütun/satır boyut ofsetleri, bölme dondurma, hücre birleştirme, satır/sütun ekleme ve silme, sağ tık bağlam menüsü.
+- 77 İngilizce Excel fonksiyonu: canlı formül otomatik tamamlama, Matematik/İstatistik (27), Mantıksal (14), Arama/Başvuru (9), Metin (18) ve Tarih/Saat (9) kategorilerinde tam formül değerlendirme ve bağımlılık grafiği tabanlı yeniden hesaplama.
+- Çoklu sayfa yönetimi, `Ctrl+Ok` / `Ctrl+End` kenar gezinmesi, aralık sıralama ve sütun değerine göre filtreleme, çubuk (`Bar`), çizgi (`Line`) ve pasta (`Pie`) grafik katmanları, UTF-8 BOM destekli CSV içe/dışa aktarma ve durum çubuğunda seçim istatistikleri.
 
 ### Veltro Deck
 
-- 16:9 ve 4:3 slayt en-boy oranları; 5 hazır düzen (`Title`, `TitleAndContent`, `TwoColumn`, `SectionHeader`, `Blank`).
-- Metin kutusu, şekil (`Rect`, `RoundedRect`, `Ellipse`, `Triangle`, `Arrow`, `Line`), görsel ve tablo öğeleri üzerinde konumlandırma, boyutlandırma ve katman düzenleme.
-- Slayt geçişleri (`None`, `Fade`, `Slide`), konuşmacı notları ve tam ekran sunum modu (`F5` / `Shift+F5`).
+- 16:9 ve 4:3 slayt en-boy oranları; 5 hazır düzen (`Title`, `TitleAndContent`, `TwoColumn`, `SectionHeader`, `Blank`) ve `React.memo` destekli slayt küçük resim listesi.
+- `Shift+Click` ve dikdörtgen seçim kutusuyla çoklu öğe seçimi, `Hizala` menüsü, sağ tık bağlam menüsü, `rAF` akıcı sürükleme/boyutlandırma/döndürme, metin kutusu, şekil (`Rect`, `RoundedRect`, `Ellipse`, `Triangle`, `Arrow`, `Line`), görsel ve tablo katman yönetimi.
+- Slayt geçişleri (`None`, `Fade`, `Slide`), konuşmacı notları ve gelişmiş tam ekran sunum modu (`F5` / `Shift+F5`, `L` lazer işaretçi, `B`/`W` siyah/beyaz ekran, `N` konuşmacı notları).
 
 ## Gereksinimler
 
@@ -131,12 +131,12 @@ powershell -ExecutionPolicy Bypass -File scripts/register-windows-associations.p
 
 | Tür | Dosya | Boyut (MB) | Boyut (Bayt) |
 | --- | --- | --- | --- |
-| Taşınabilir `.exe` | `dist/portable/veltro-write.exe` | 4,92 MB | 5.154.304 |
-| Taşınabilir `.exe` | `dist/portable/veltro-grid.exe` | 5,16 MB | 5.412.352 |
-| Taşınabilir `.exe` | `dist/portable/veltro-deck.exe` | 4,80 MB | 5.037.056 |
-| NSIS Kurulum | `dist/installers/Veltro-Write-Setup.exe` | 1,78 MB | 1.863.575 |
-| NSIS Kurulum | `dist/installers/Veltro-Grid-Setup.exe` | 1,77 MB | 1.856.074 |
-| NSIS Kurulum | `dist/installers/Veltro-Deck-Setup.exe` | 1,65 MB | 1.734.029 |
+| Taşınabilir `.exe` | `dist/portable/veltro-write.exe` | 4,92 MB | 5.161.984 |
+| Taşınabilir `.exe` | `dist/portable/veltro-grid.exe` | 5,20 MB | 5.448.192 |
+| Taşınabilir `.exe` | `dist/portable/veltro-deck.exe` | 4,81 MB | 5.043.200 |
+| NSIS Kurulum | `dist/installers/Veltro-Write-Setup.exe` | 1,79 MB | 1.871.834 |
+| NSIS Kurulum | `dist/installers/Veltro-Grid-Setup.exe` | 1,79 MB | 1.872.867 |
+| NSIS Kurulum | `dist/installers/Veltro-Deck-Setup.exe` | 1,66 MB | 1.740.674 |
 
 ## Temel Klavye Kısayolları
 
@@ -160,9 +160,10 @@ powershell -ExecutionPolicy Bypass -File scripts/register-windows-associations.p
 | --- | --- | --- |
 | **Veltro Write** | `Ctrl+F` | Belgede bul |
 | **Veltro Write** | `Ctrl+H` | Bul ve değiştir |
+| **Veltro Write** | `Ctrl+Enter` / `Ctrl+K` | Sayfa sonu ekle / Bağlantı ekle |
 | **Veltro Grid** | `F2` | Aktif hücreyi düzenleme moduna al |
-| **Veltro Grid** | `Enter` / `Tab` / Ok Tuşları | Hücreler arası gezinme (`Shift` ile seçimi genişletme) |
-| **Veltro Grid** | `Home` / `Ctrl+Home` | Satır başına veya `A1` hücresine git |
+| **Veltro Grid** | `Enter` / `Tab` / Ok Tuşları | Hücreler arası gezinme (`Shift` ile seçimi genişletme, `Ctrl+Ok` ile kenara atlama) |
+| **Veltro Grid** | `Home` / `Ctrl+Home` / `Ctrl+End` | Satır başına, `A1` hücresine veya kullanılan son hücreye git |
 | **Veltro Grid** | `PageUp` / `PageDown` | 20 satır yukarı / aşağı kaydır |
 | **Veltro Grid** | `Delete` / `Backspace` | Seçili hücre içeriğini temizle |
 | **Veltro Deck** | `F5` / `Shift+F5` | Sunumu baştan / aktif slayttan başlat |
@@ -171,4 +172,5 @@ powershell -ExecutionPolicy Bypass -File scripts/register-windows-associations.p
 | **Veltro Deck** | Ok Tuşları / `Shift` + Ok Tuşları | Seçili öğeyi 2 px / 12 px kaydır |
 | **Veltro Deck** (Sunum) | `Space`, `Enter`, `PageDown`, `ArrowRight`/`Down` | Sonraki slayt |
 | **Veltro Deck** (Sunum) | `Backspace`, `PageUp`, `ArrowLeft`/`Up` | Önceki slayt |
+| **Veltro Deck** (Sunum) | `L` / `B` / `W` / `N` | Lazer işaretçi / Siyah ekran / Beyaz ekran / Konuşmacı notları |
 | **Veltro Deck** (Sunum) | `Esc` | Sunum modundan çık |

@@ -312,6 +312,21 @@ fn delete_cols(
 }
 
 #[tauri::command]
+fn find_edge_cell(
+    state: State<'_, GridState>,
+    sheet: usize,
+    row: u32,
+    col: u32,
+    dr: i32,
+    dc: i32,
+) -> CmdResult<(u32, u32)> {
+    let session = lock_session(&state)?;
+    session
+        .find_edge_cell(sheet, row, col, dr, dc)
+        .map_err(String::from)
+}
+
+#[tauri::command]
 #[allow(clippy::too_many_arguments)]
 fn sort_range(
     state: State<'_, GridState>,
@@ -539,6 +554,7 @@ pub fn run() {
             delete_rows,
             insert_cols,
             delete_cols,
+            find_edge_cell,
             sort_range,
             get_column_unique_values,
             apply_filter,
@@ -802,5 +818,159 @@ mod tests {
         assert!(check_recovery_with_paths(&paths).unwrap().is_empty());
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn delta_undo_redo_cells_styles_and_sizes() {
+        let mut session = GridSession::new();
+
+        // Batch edit + single edit
+        session
+            .set_cells_batch(
+                0,
+                vec![
+                    CellEdit { row: 0, col: 0, raw: "100".into() },
+                    CellEdit { row: 1, col: 0, raw: "=A1*2".into() },
+                ],
+                None,
+            )
+            .unwrap();
+        assert_eq!(session.get_viewport(0, 1, 1, 0, 0).unwrap()[0].display, "200");
+
+        // Style + borders on empty cell C3 (2,2) and populated cell A1 (0,0)
+        session
+            .set_range_style(
+                0,
+                0,
+                0,
+                2,
+                2,
+                StylePatch {
+                    bold: Some(true),
+                    borders: Some(CellBorders {
+                        top: true,
+                        bottom: false,
+                        left: false,
+                        right: false,
+                        color: None,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert!(session.borders[0].contains_key(&(2, 2)));
+
+        // Column width & row height
+        session.set_col_width(0, 1, 175.0).unwrap();
+        session.set_row_height(0, 3, 42.0).unwrap();
+        assert_eq!(session.engine.get_col_width(0, 1).unwrap(), 175.0);
+        assert_eq!(session.engine.get_row_height(0, 3).unwrap(), 42.0);
+
+        // Undo row height -> removed
+        session.undo().unwrap();
+        assert_eq!(session.engine.get_row_height(0, 3).unwrap(), 24.0);
+        // Undo col width -> removed
+        session.undo().unwrap();
+        assert_eq!(session.engine.get_col_width(0, 1).unwrap(), 104.0);
+        // Undo style -> borders & bold cleared, sparse empty cell C3 removed
+        session.undo().unwrap();
+        assert!(!session.borders[0].contains_key(&(2, 2)));
+        assert!(!session.engine.sheet(0).unwrap().cells.contains_key(&(2, 2)));
+        // Undo batch -> cells cleared
+        session.undo().unwrap();
+        assert!(session.get_viewport(0, 0, 10, 0, 10).unwrap().is_empty());
+
+        // Redo all 4 delta steps
+        session.redo().unwrap();
+        assert_eq!(session.get_viewport(0, 1, 1, 0, 0).unwrap()[0].display, "200");
+        session.redo().unwrap();
+        assert!(session.borders[0].contains_key(&(2, 2)));
+        session.redo().unwrap();
+        assert_eq!(session.engine.get_col_width(0, 1).unwrap(), 175.0);
+        session.redo().unwrap();
+        assert_eq!(session.engine.get_row_height(0, 3).unwrap(), 42.0);
+    }
+
+    #[test]
+    fn sparse_viewport_with_border_only_cells_and_excel_scale() {
+        let mut session = GridSession::new();
+        session
+            .set_cell(0, 1_048_575, 16_383, "XFD_MAX".into(), None)
+            .unwrap();
+        session
+            .set_range_style(
+                0,
+                50,
+                50,
+                50,
+                50,
+                StylePatch {
+                    borders: Some(CellBorders {
+                        top: true,
+                        bottom: true,
+                        left: true,
+                        right: true,
+                        color: None,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+
+        let vp = session
+            .get_viewport(0, 0, 1_048_575, 0, 16_383)
+            .unwrap();
+        assert_eq!(vp.len(), 2);
+        assert_eq!((vp[0].row, vp[0].col), (50, 50));
+        assert!(vp[0].style.borders.top);
+        assert_eq!((vp[1].row, vp[1].col, vp[1].display.as_str()), (1_048_575, 16_383, "XFD_MAX"));
+    }
+
+    #[test]
+    fn session_insert_delete_rows_cols_borders_formulas_and_edge() {
+        let mut session = GridSession::new();
+        session.set_cell(0, 0, 0, "10".into(), None).unwrap();
+        session.set_cell(0, 1, 0, "25".into(), None).unwrap();
+        session.set_cell(0, 2, 0, "=SUM(A1:A2)".into(), None).unwrap();
+        session
+            .set_range_style(
+                0,
+                1,
+                0,
+                1,
+                0,
+                StylePatch {
+                    borders: Some(CellBorders {
+                        bottom: true,
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+
+        // Insert 1 row at index 1 -> A2 shifts to A3, formula becomes =SUM(A1:A3), border shifts to (2,0)
+        session.insert_rows(0, 1, 1).unwrap();
+        assert!(session.borders[0].contains_key(&(2, 0)));
+        assert!(!session.borders[0].contains_key(&(1, 0)));
+        let vp = session.get_viewport(0, 0, 5, 0, 0).unwrap();
+        assert_eq!(vp.len(), 3);
+        assert_eq!((vp[2].row, vp[2].raw.as_str(), vp[2].display.as_str()), (3, "=SUM(A1:A3)", "35"));
+
+        // Insert 1 col at index 0 -> everything shifts to col 1
+        session.insert_cols(0, 0, 1).unwrap();
+        assert!(session.borders[0].contains_key(&(2, 1)));
+        assert_eq!(session.find_edge_cell(0, 0, 1, 1, 0).unwrap(), (2, 1));
+        assert_eq!(session.find_edge_cell(0, 2, 1, 1, 0).unwrap(), (3, 1));
+
+        // Delete col 0 and row 1 -> back to original
+        session.delete_cols(0, 0, 1).unwrap();
+        session.delete_rows(0, 1, 1).unwrap();
+        assert!(session.borders[0].contains_key(&(1, 0)));
+        assert_eq!(session.get_viewport(0, 2, 2, 0, 0).unwrap()[0].display, "35");
+
+        // Undo delete_rows restores inserted blank row
+        session.undo().unwrap();
+        assert!(session.borders[0].contains_key(&(2, 0)));
     }
 }

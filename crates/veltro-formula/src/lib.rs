@@ -12,7 +12,7 @@ pub mod lexer;
 pub mod parser;
 pub mod types;
 
-pub use ast::{BinOp, CellRef, Expr, RangeRef, UnaryOp};
+pub use ast::{BinOp, CellRef, Expr, RangeRef, StructuralOp, UnaryOp};
 pub use csv::{detect_csv_delimiter, parse_csv, strip_utf8_bom, write_csv, CsvOptions};
 pub use engine::{
     evaluate_filter_predicate, parse_literal, CellData, FilterPredicate, FreezePanes, Sheet,

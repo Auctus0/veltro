@@ -66,6 +66,8 @@ import {
   colToLetters,
   createDefaultCellStyle,
   formatRangeA1,
+  GRID_MAX_COLS,
+  GRID_MAX_ROWS,
   normalizeRange,
   parseRangeA1,
   toA1,
@@ -140,6 +142,11 @@ export default function App() {
   const [editingChart, setEditingChart] = useState<ChartSpec | null>(null);
 
   const [formulaHelpOpen, setFormulaHelpOpen] = useState(false);
+  const [scrollToCellRequest, setScrollToCellRequest] = useState<{
+    row: number;
+    col: number;
+    nonce: number;
+  } | null>(null);
 
   const [filterPopover, setFilterPopover] = useState<{
     open: boolean;
@@ -170,38 +177,50 @@ export default function App() {
     used_max_col: 0,
   };
 
-  const applyViewportCells = useCallback((cells: GridCell[], replace = false) => {
-    setCellsMap((prev) => {
-      const next = replace ? new Map<string, GridCell>() : new Map(prev);
-      for (const cell of cells) {
-        if (
-          cell.raw === "" &&
-          cell.display === "" &&
-          cell.value_type === "Empty" &&
-          !cell.style.fill_color &&
-          !cell.style.text_color &&
-          !cell.style.bold &&
-          !cell.style.italic &&
-          !cell.style.underline &&
-          !cell.style.borders.top &&
-          !cell.style.borders.bottom &&
-          !cell.style.borders.left &&
-          !cell.style.borders.right
-        ) {
-          next.delete(cellKey(cell.row, cell.col));
-        } else {
-          next.set(cellKey(cell.row, cell.col), cell);
+  const applyViewportCells = useCallback(
+    (cells: GridCell[], replace = false, bounds?: [number, number, number, number]) => {
+      setCellsMap((prev) => {
+        const next = replace ? new Map<string, GridCell>() : new Map(prev);
+        if (!replace && bounds) {
+          const [r0, r1, c0, c1] = bounds;
+          next.forEach((cell, key) => {
+            if (cell.row >= r0 && cell.row <= r1 && cell.col >= c0 && cell.col <= c1) {
+              next.delete(key);
+            }
+          });
         }
-      }
-      return next;
-    });
-  }, []);
+        for (const cell of cells) {
+          if (
+            cell.raw === "" &&
+            cell.display === "" &&
+            cell.value_type === "Empty" &&
+            !cell.style.fill_color &&
+            !cell.style.text_color &&
+            !cell.style.bold &&
+            !cell.style.italic &&
+            !cell.style.underline &&
+            !cell.style.borders.top &&
+            !cell.style.borders.bottom &&
+            !cell.style.borders.left &&
+            !cell.style.borders.right
+          ) {
+            next.delete(cellKey(cell.row, cell.col));
+          } else {
+            next.set(cellKey(cell.row, cell.col), cell);
+          }
+        }
+        return next;
+      });
+    },
+    []
+  );
 
   const refreshViewport = useCallback(
     async (sheetIdx: number, vp?: [number, number, number, number], replace = false) => {
-      const [r0, r1, c0, c1] = vp ?? lastViewportRef.current;
+      const bounds = vp ?? lastViewportRef.current;
+      const [r0, r1, c0, c1] = bounds;
       const cells = await api.getViewport(sheetIdx, r0, r1, c0, c1);
-      applyViewportCells(cells, replace);
+      applyViewportCells(cells, replace, bounds);
     },
     [applyViewportCells]
   );
@@ -365,7 +384,7 @@ export default function App() {
       try {
         const res = await api.setCell(activeSheetIdx, row, col, raw, lastViewportRef.current);
         setMeta(res.meta);
-        applyViewportCells(res.cells, false);
+        applyViewportCells(res.cells, false, lastViewportRef.current);
         await refreshChartsData(res.meta);
       } catch (err) {
         showToast({
@@ -398,9 +417,9 @@ export default function App() {
       if (moveDir !== "none") {
         let nr = row;
         let nc = col;
-        if (moveDir === "down") nr = row + 1;
+        if (moveDir === "down") nr = Math.min(GRID_MAX_ROWS - 1, row + 1);
         else if (moveDir === "up") nr = Math.max(0, row - 1);
-        else if (moveDir === "right") nc = col + 1;
+        else if (moveDir === "right") nc = Math.min(GRID_MAX_COLS - 1, col + 1);
         else if (moveDir === "left") nc = Math.max(0, col - 1);
         setActiveCell({ row: nr, col: nc });
         setSelection({ start_row: nr, start_col: nc, end_row: nr, end_col: nc });
@@ -421,7 +440,7 @@ export default function App() {
       try {
         const res = await api.setCellsBatch(activeSheetIdx, edits, lastViewportRef.current);
         setMeta(res.meta);
-        applyViewportCells(res.cells, false);
+        applyViewportCells(res.cells, false, lastViewportRef.current);
         await refreshChartsData(res.meta);
       } catch (err) {
         showToast({
@@ -437,13 +456,16 @@ export default function App() {
   const handleClearSelection = useCallback(() => {
     const norm = normalizeRange(selection);
     const edits: CellEdit[] = [];
-    for (let r = norm.start_row; r <= norm.end_row; r++) {
-      for (let c = norm.start_col; c <= norm.end_col; c++) {
-        if (cellsMap.has(cellKey(r, c))) {
-          edits.push({ row: r, col: c, raw: "" });
-        }
+    cellsMap.forEach((cell) => {
+      if (
+        cell.row >= norm.start_row &&
+        cell.row <= norm.end_row &&
+        cell.col >= norm.start_col &&
+        cell.col <= norm.end_col
+      ) {
+        edits.push({ row: cell.row, col: cell.col, raw: "" });
       }
-    }
+    });
     if (edits.length > 0) {
       handleBatchEdit(edits);
     }
@@ -451,10 +473,19 @@ export default function App() {
 
   const handleCopySelection = useCallback(async () => {
     const norm = normalizeRange(selection);
+    const area = (norm.end_row - norm.start_row + 1) * (norm.end_col - norm.start_col + 1);
+    const endRow =
+      area > 50_000
+        ? Math.min(norm.end_row, Math.max(norm.start_row, activeSheetMeta.used_max_row))
+        : norm.end_row;
+    const endCol =
+      area > 50_000
+        ? Math.min(norm.end_col, Math.max(norm.start_col, activeSheetMeta.used_max_col))
+        : norm.end_col;
     const matrix: string[][] = [];
-    for (let r = norm.start_row; r <= norm.end_row; r++) {
+    for (let r = norm.start_row; r <= endRow; r++) {
       const rowVals: string[] = [];
-      for (let c = norm.start_col; c <= norm.end_col; c++) {
+      for (let c = norm.start_col; c <= endCol; c++) {
         rowVals.push(cellsMap.get(cellKey(r, c))?.raw ?? "");
       }
       matrix.push(rowVals);
@@ -466,7 +497,7 @@ export default function App() {
     } catch {
       // İzin kısıtlı ortamlarda dahili pano kullanılır
     }
-  }, [selection, cellsMap]);
+  }, [selection, cellsMap, activeSheetMeta.used_max_row, activeSheetMeta.used_max_col]);
 
   const handleCutSelection = useCallback(async () => {
     await handleCopySelection();
@@ -488,10 +519,14 @@ export default function App() {
 
     const edits: CellEdit[] = [];
     for (let r = 0; r < matrix.length; r++) {
+      const targetRow = activeCell.row + r;
+      if (targetRow >= GRID_MAX_ROWS) break;
       for (let c = 0; c < matrix[r].length; c++) {
+        const targetCol = activeCell.col + c;
+        if (targetCol >= GRID_MAX_COLS) break;
         edits.push({
-          row: activeCell.row + r,
-          col: activeCell.col + c,
+          row: targetRow,
+          col: targetCol,
           raw: matrix[r][c],
         });
       }
@@ -1554,6 +1589,11 @@ export default function App() {
                     if (range) {
                       setActiveCell({ row: range.start_row, col: range.start_col });
                       setSelection(range);
+                      setScrollToCellRequest((prev) => ({
+                        row: range.start_row,
+                        col: range.start_col,
+                        nonce: (prev?.nonce ?? 0) + 1,
+                      }));
                     }
                   }
                 }}
@@ -1719,6 +1759,7 @@ export default function App() {
             zoom={zoom}
             theme={theme}
             darkCanvas={darkCanvas}
+            scrollToCellRequest={scrollToCellRequest}
             onSelectChange={(nextActive, nextRange) => {
               setActiveCell(nextActive);
               setSelection(nextRange);
@@ -1740,6 +1781,25 @@ export default function App() {
               const next = await api.setRowHeight(activeSheetIdx, row, height);
               setMeta(next);
             }}
+            onInsertRows={async (row, count) => {
+              const next = await api.insertRows(activeSheetIdx, row, count);
+              await syncAfterMeta(next, true);
+            }}
+            onDeleteRows={async (row, count) => {
+              const next = await api.deleteRows(activeSheetIdx, row, count);
+              await syncAfterMeta(next, true);
+            }}
+            onInsertCols={async (col, count) => {
+              const next = await api.insertCols(activeSheetIdx, col, count);
+              await syncAfterMeta(next, true);
+            }}
+            onDeleteCols={async (col, count) => {
+              const next = await api.deleteCols(activeSheetIdx, col, count);
+              await syncAfterMeta(next, true);
+            }}
+            onFindEdgeCell={(row, col, dr, dc) =>
+              api.findEdgeCell(activeSheetIdx, row, col, dr, dc)
+            }
             onRequestViewport={handleRequestViewport}
             onOpenFilterPopover={(col, x, y) => void handleOpenFilterPopover(col, x, y)}
             chartsOverlay={activeSheetMeta.charts.map((ch) => (

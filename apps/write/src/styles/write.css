@@ -270,14 +270,33 @@ body,
   position: relative;
   display: flex;
   flex-direction: column;
-  background-color: #ffffff;
+  background: transparent;
   color: #242424;
-  border: 1px solid var(--veltro-border-strong);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  border: none;
+  box-shadow: none;
   border-radius: 0;
 }
 
-:is([data-theme="dark"], [data-theme="cam-dark"]) .write-sheet {
+.write-page-cards {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.write-page-card {
+  flex-shrink: 0;
+  background-color: #ffffff;
+  border: 1px solid var(--veltro-border-strong);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  border-radius: 0;
+  box-sizing: border-box;
+}
+
+:is([data-theme="dark"], [data-theme="cam-dark"]) .write-page-card {
   border-color: var(--veltro-border);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
@@ -308,7 +327,7 @@ body,
   color: var(--veltro-text-secondary);
 }
 
-:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-sheet {
+:is([data-theme="cam-light"], [data-theme="cam-dark"]) .write-page-card {
   border-radius: 4px;
   box-shadow: var(--veltro-shadow-md);
 }
@@ -324,6 +343,8 @@ body,
 
 .write-sheet-header,
 .write-sheet-footer {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -378,6 +399,8 @@ body,
 }
 
 .write-sheet-body {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -391,6 +414,7 @@ body,
 }
 
 .write-tiptap-root .ProseMirror {
+  display: flow-root;
   flex: 1 1 auto;
   outline: none;
   font-family: "Segoe UI", Calibri, Arial, sans-serif;
@@ -442,6 +466,37 @@ body,
 
 .write-tiptap-root .ProseMirror li p {
   margin: 0 0 3pt 0;
+}
+
+.write-tiptap-root .ProseMirror blockquote {
+  margin: 6pt 0;
+  padding: 4pt 0 4pt 12pt;
+  border-left: 3px solid #185abd;
+  color: #424242;
+  background-color: rgba(24, 90, 189, 0.04);
+}
+
+.write-tiptap-root .ProseMirror blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.write-tiptap-root .ProseMirror hr {
+  border: none;
+  border-top: 1px solid #c8c6c4;
+  margin: 10pt 0;
+}
+
+.write-tiptap-root .ProseMirror a.veltro-link {
+  color: #185abd;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: text;
+}
+
+.write-tiptap-root .ProseMirror sup,
+.write-tiptap-root .ProseMirror sub {
+  font-size: 75%;
+  line-height: 0;
 }
 
 /* Tables inside editor */
@@ -540,7 +595,8 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 14pt 0;
+  height: 2px;
+  margin: 6pt 0 2pt 0;
   border-top: 1px dashed #a19f9d;
   user-select: none;
 }
@@ -559,6 +615,61 @@ body,
 
 .write-tiptap-root .ProseMirror .veltro-page-break.ProseMirror-selectednode {
   border-top-color: #185abd;
+}
+
+/* Visual Pagination Break Spacer */
+.write-tiptap-root .ProseMirror .veltro-pagination-break {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  user-select: none;
+  pointer-events: none;
+  background: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.write-tiptap-root .ProseMirror .write-pagination-footer,
+.write-tiptap-root .ProseMirror .write-pagination-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.write-tiptap-root .ProseMirror .write-pagination-footer {
+  padding-top: 6px;
+  padding-bottom: 10px;
+}
+
+.write-tiptap-root .ProseMirror .write-pagination-header {
+  padding-top: 10px;
+  padding-bottom: 6px;
+}
+
+.write-tiptap-root .ProseMirror .write-pagination-hf-text {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  font-size: 10.5px;
+  color: #605e5c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.write-tiptap-root .ProseMirror .write-pagination-gap {
+  flex-shrink: 0;
+  background: transparent;
+}
+
+/* Portaled Right-Click Context Menu */
+.write-context-menu {
+  min-width: 210px;
+  z-index: 1400;
 }
 
 /* Search matches */
@@ -580,14 +691,20 @@ body,
    -------------------------------------------------------------------------- */
 @media screen {
   :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-sheet {
-    background-color: #252525;
     color: #eaeaea;
-    border-color: #3a3a3a;
   }
 
   [data-theme="cam-dark"][data-dark-canvas="true"] .write-sheet {
-    background-color: #1c1e24;
     color: #eef0f4;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-page-card {
+    background-color: #252525;
+    border-color: #3a3a3a;
+  }
+
+  [data-theme="cam-dark"][data-dark-canvas="true"] .write-page-card {
+    background-color: #1c1e24;
     border-color: rgba(255, 255, 255, 0.11);
   }
 
@@ -605,8 +722,26 @@ body,
   }
 
   :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input,
-  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-page-number-badge {
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-page-number-badge,
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"]
+    .write-tiptap-root
+    .ProseMirror
+    .write-pagination-hf-text {
     color: #a8a8a8;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror blockquote {
+    border-left-color: #6ca0e8;
+    color: #d4d4d4;
+    background-color: rgba(108, 160, 232, 0.08);
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror hr {
+    border-top-color: #4d4d4d;
+  }
+
+  :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-tiptap-root .ProseMirror a.veltro-link {
+    color: #6ca0e8;
   }
 
   :is([data-theme="dark"], [data-theme="cam-dark"])[data-dark-canvas="true"] .write-hf-input:hover::placeholder,
@@ -684,7 +819,10 @@ body,
   .veltro-find-dialog,
   .veltro-toast-container,
   .write-top-ruler-row,
-  .write-ruler {
+  .write-ruler,
+  .write-page-cards,
+  .veltro-pagination-break,
+  .write-context-menu {
     display: none !important;
   }
 
@@ -714,10 +852,28 @@ body,
     color: #242424 !important;
   }
 
+  .write-sheet-body {
+    min-height: 0 !important;
+  }
+
   /* Printing is always white paper, regardless of theme or dark working surface. */
   .write-tiptap-root .ProseMirror {
     background-color: #ffffff !important;
     color: #242424 !important;
+  }
+
+  .write-tiptap-root .ProseMirror blockquote {
+    border-left-color: #185abd !important;
+    color: #424242 !important;
+    background-color: transparent !important;
+  }
+
+  .write-tiptap-root .ProseMirror hr {
+    border-top-color: #c8c6c4 !important;
+  }
+
+  .write-tiptap-root .ProseMirror a.veltro-link {
+    color: #185abd !important;
   }
 
   .write-hf-input,
@@ -744,6 +900,7 @@ body,
     break-after: page;
     border-top: none !important;
     margin: 0 !important;
+    height: 0 !important;
   }
 
   .veltro-page-break-label {

@@ -1,4 +1,4 @@
-import { Extension, Node, mergeAttributes, type Editor } from "@tiptap/core";
+import { Extension, Mark, Node, mergeAttributes, type CommandProps, type Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyle, Color, FontFamily, FontSize } from "@tiptap/extension-text-style";
 import Highlight from "@tiptap/extension-highlight";
@@ -8,6 +8,8 @@ import Image from "@tiptap/extension-image";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
+export const PAGE_GAP_PX = 24;
+
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     lineSpacing: {
@@ -15,6 +17,21 @@ declare module "@tiptap/core" {
     };
     pageBreak: {
       insertPageBreak: () => ReturnType;
+      insertBlankPage: () => ReturnType;
+    };
+    superscript: {
+      setSuperscript: () => ReturnType;
+      toggleSuperscript: () => ReturnType;
+      unsetSuperscript: () => ReturnType;
+    };
+    subscript: {
+      setSubscript: () => ReturnType;
+      toggleSubscript: () => ReturnType;
+      unsetSubscript: () => ReturnType;
+    };
+    indent: {
+      increaseIndent: () => ReturnType;
+      decreaseIndent: () => ReturnType;
     };
   }
 }
@@ -58,12 +75,240 @@ export const LineSpacingExtension = Extension.create({
   },
 });
 
+const INDENT_STEP_PX = 28;
+const MAX_INDENT_LEVEL = 8;
+
+export const IndentExtension = Extension.create({
+  name: "indent",
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ["paragraph", "heading"],
+        attributes: {
+          indent: {
+            default: 0,
+            parseHTML: (element) => {
+              const attr = element.getAttribute("data-indent");
+              if (attr) {
+                const parsed = parseInt(attr, 10);
+                if (Number.isFinite(parsed) && parsed > 0) {
+                  return Math.min(MAX_INDENT_LEVEL, parsed);
+                }
+              }
+              const ml = parseFloat(element.style.marginLeft);
+              if (Number.isFinite(ml) && ml > 0) {
+                return Math.min(MAX_INDENT_LEVEL, Math.max(0, Math.round(ml / INDENT_STEP_PX)));
+              }
+              return 0;
+            },
+            renderHTML: (attributes) => {
+              const level = Number(attributes.indent ?? 0);
+              if (!Number.isFinite(level) || level <= 0) return {};
+              const clamped = Math.min(MAX_INDENT_LEVEL, Math.round(level));
+              return {
+                "data-indent": String(clamped),
+                style: `margin-left: ${clamped * INDENT_STEP_PX}px`,
+              };
+            },
+          },
+        },
+      },
+    ];
+  },
+
+  addCommands() {
+    const adjustBlockIndent =
+      (delta: 1 | -1) =>
+      ({ tr, state, dispatch }: CommandProps): boolean => {
+        const { from, to } = state.selection;
+        let changed = false;
+        state.doc.nodesBetween(from, to, (node, pos) => {
+          if (node.type.name === "paragraph" || node.type.name === "heading") {
+            const cur = Number(node.attrs.indent ?? 0);
+            const next = Math.min(MAX_INDENT_LEVEL, Math.max(0, cur + delta));
+            if (next !== cur) {
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next });
+              changed = true;
+            }
+            return false;
+          }
+          return true;
+        });
+        if (changed && dispatch) {
+          dispatch(tr);
+        }
+        return changed;
+      };
+
+    return {
+      increaseIndent:
+        () =>
+        (props: CommandProps) => {
+          if (props.editor.isActive("listItem") && props.commands.sinkListItem("listItem")) {
+            return true;
+          }
+          return adjustBlockIndent(1)(props);
+        },
+      decreaseIndent:
+        () =>
+        (props: CommandProps) => {
+          if (props.editor.isActive("listItem") && props.commands.liftListItem("listItem")) {
+            return true;
+          }
+          return adjustBlockIndent(-1)(props);
+        },
+    };
+  },
+});
+
+export const LinkMark = Mark.create({
+  name: "link",
+  priority: 1000,
+  keepOnSplit: false,
+  inclusive: false,
+
+  addAttributes() {
+    return {
+      href: {
+        default: null,
+      },
+      target: {
+        default: "_blank",
+      },
+      rel: {
+        default: "noopener noreferrer",
+      },
+    };
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'a[href]:not([href^="javascript:" i])',
+      },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return [
+      "a",
+      mergeAttributes(HTMLAttributes, {
+        class: "veltro-link",
+      }),
+      0,
+    ];
+  },
+
+  addCommands() {
+    return {
+      setLink:
+        (attrs) =>
+        ({ chain }) =>
+          chain().setMark(this.name, attrs).run(),
+      toggleLink:
+        (attrs) =>
+        ({ chain }) =>
+          chain().toggleMark(this.name, attrs, { extendEmptyMarkRange: true }).run(),
+      unsetLink:
+        () =>
+        ({ chain }) =>
+          chain().unsetMark(this.name, { extendEmptyMarkRange: true }).run(),
+    };
+  },
+});
+
+export const SuperscriptMark = Mark.create({
+  name: "superscript",
+  excludes: "subscript",
+
+  parseHTML() {
+    return [
+      { tag: "sup" },
+      {
+        style: "vertical-align",
+        getAttrs: (value) => (value === "super" ? {} : false),
+      },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ["sup", mergeAttributes(HTMLAttributes), 0];
+  },
+
+  addCommands() {
+    return {
+      setSuperscript:
+        () =>
+        ({ commands }) =>
+          commands.setMark(this.name),
+      toggleSuperscript:
+        () =>
+        ({ commands }) =>
+          commands.toggleMark(this.name),
+      unsetSuperscript:
+        () =>
+        ({ commands }) =>
+          commands.unsetMark(this.name),
+    };
+  },
+
+  addKeyboardShortcuts() {
+    return {
+      "Mod-.": () => this.editor.commands.toggleSuperscript(),
+    };
+  },
+});
+
+export const SubscriptMark = Mark.create({
+  name: "subscript",
+  excludes: "superscript",
+
+  parseHTML() {
+    return [
+      { tag: "sub" },
+      {
+        style: "vertical-align",
+        getAttrs: (value) => (value === "sub" ? {} : false),
+      },
+    ];
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ["sub", mergeAttributes(HTMLAttributes), 0];
+  },
+
+  addCommands() {
+    return {
+      setSubscript:
+        () =>
+        ({ commands }) =>
+          commands.setMark(this.name),
+      toggleSubscript:
+        () =>
+        ({ commands }) =>
+          commands.toggleMark(this.name),
+      unsetSubscript:
+        () =>
+        ({ commands }) =>
+          commands.unsetMark(this.name),
+    };
+  },
+
+  addKeyboardShortcuts() {
+    return {
+      "Mod-,": () => this.editor.commands.toggleSubscript(),
+    };
+  },
+});
+
 export const PageBreakNode = Node.create({
   name: "pageBreak",
   group: "block",
   atom: true,
   selectable: true,
   draggable: true,
+  priority: 1000,
 
   parseHTML() {
     return [{ tag: 'div[data-page-break="true"]' }];
@@ -82,11 +327,70 @@ export const PageBreakNode = Node.create({
   },
 
   addCommands() {
+    const insertBreakWithOptionalParagraph =
+      (alwaysInsertParagraph: boolean) =>
+      ({ state, tr, dispatch }: CommandProps): boolean => {
+        const pageBreakType = state.schema.nodes.pageBreak;
+        const paragraphType = state.schema.nodes.paragraph;
+        if (!pageBreakType || !paragraphType) return false;
+
+        const { $from, $to } = state.selection;
+        let insertPos: number;
+
+        if (
+          $from.depth === 1 &&
+          $from.sameParent($to) &&
+          $from.parent.isTextblock &&
+          $from.parentOffset > 0 &&
+          $to.parentOffset < $to.parent.content.size
+        ) {
+          tr.split($from.pos);
+          const resolvedAfterFirst = tr.doc.resolve(tr.mapping.map($from.pos));
+          insertPos = resolvedAfterFirst.depth >= 1 ? resolvedAfterFirst.before(1) : tr.mapping.map($to.after(1));
+        } else if (
+          $from.depth === 1 &&
+          $from.parent.isTextblock &&
+          $from.parentOffset === 0 &&
+          $from.parent.content.size > 0
+        ) {
+          insertPos = $from.before(1);
+        } else if ($to.depth >= 1) {
+          insertPos = $to.after(1);
+        } else {
+          insertPos = $to.pos;
+        }
+
+        const pbNode = pageBreakType.create();
+        const nodesToInsert = [pbNode];
+        const needsTrailingParagraph = alwaysInsertParagraph || insertPos >= tr.doc.content.size;
+        if (needsTrailingParagraph) {
+          nodesToInsert.push(paragraphType.create());
+        }
+
+        tr.insert(insertPos, nodesToInsert);
+
+        const targetCursorPos = needsTrailingParagraph
+          ? Math.min(tr.doc.content.size, insertPos + pbNode.nodeSize + 1)
+          : Math.min(tr.doc.content.size, insertPos + pbNode.nodeSize);
+
+        tr.setSelection(TextSelection.near(tr.doc.resolve(targetCursorPos)));
+        tr.scrollIntoView();
+
+        if (dispatch) {
+          dispatch(tr);
+        }
+        return true;
+      };
+
     return {
-      insertPageBreak:
-        () =>
-        ({ commands }) =>
-          commands.insertContent({ type: this.name }),
+      insertPageBreak: () => insertBreakWithOptionalParagraph(false),
+      insertBlankPage: () => insertBreakWithOptionalParagraph(true),
+    };
+  },
+
+  addKeyboardShortcuts() {
+    return {
+      "Mod-Enter": () => this.editor.commands.insertPageBreak(),
     };
   },
 });
@@ -122,6 +426,419 @@ const StyledTableHeader = TableHeader.extend({
     };
   },
 });
+
+export interface PaginationMetrics {
+  widthPx: number;
+  heightPx: number;
+  padTopPx: number;
+  padBottomPx: number;
+  padLeftPx: number;
+  padRightPx: number;
+  headerText: string;
+  footerText: string;
+  showPageNumbers: boolean;
+}
+
+export interface PageBreakDecorationInfo {
+  pos: number;
+  pageNum: number;
+  nextPageNum: number;
+  height: number;
+}
+
+export interface PaginationPluginState {
+  metrics: PaginationMetrics;
+  breaks: PageBreakDecorationInfo[];
+  pageCount: number;
+  decorations: DecorationSet;
+}
+
+interface PaginationMeta {
+  metrics?: PaginationMetrics;
+  remeasure?: boolean;
+  breaks?: PageBreakDecorationInfo[];
+  pageCount?: number;
+}
+
+const DEFAULT_PAGINATION_METRICS: PaginationMetrics = {
+  widthPx: (210 * 96) / 25.4,
+  heightPx: (297 * 96) / 25.4,
+  padTopPx: 96,
+  padBottomPx: 96,
+  padLeftPx: 96,
+  padRightPx: 96,
+  headerText: "",
+  footerText: "",
+  showPageNumbers: false,
+};
+
+export const paginationPluginKey = new PluginKey<PaginationPluginState>("veltroPagination");
+
+function metricsEqual(a: PaginationMetrics, b: PaginationMetrics): boolean {
+  return (
+    Math.abs(a.widthPx - b.widthPx) < 0.25 &&
+    Math.abs(a.heightPx - b.heightPx) < 0.25 &&
+    Math.abs(a.padTopPx - b.padTopPx) < 0.25 &&
+    Math.abs(a.padBottomPx - b.padBottomPx) < 0.25 &&
+    Math.abs(a.padLeftPx - b.padLeftPx) < 0.25 &&
+    Math.abs(a.padRightPx - b.padRightPx) < 0.25 &&
+    a.headerText === b.headerText &&
+    a.footerText === b.footerText &&
+    a.showPageNumbers === b.showPageNumbers
+  );
+}
+
+function breaksEqual(a: PageBreakDecorationInfo[], b: PageBreakDecorationInfo[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (
+      a[i].pos !== b[i].pos ||
+      a[i].pageNum !== b[i].pageNum ||
+      a[i].nextPageNum !== b[i].nextPageNum ||
+      Math.abs(a[i].height - b[i].height) >= 0.5
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function buildPaginationDecorationSet(
+  doc: Editor["state"]["doc"],
+  breaks: PageBreakDecorationInfo[],
+  pageCount: number,
+  metrics: PaginationMetrics
+): DecorationSet {
+  if (breaks.length === 0) return DecorationSet.empty;
+
+  const widgets = breaks
+    .filter((b) => b.pos >= 0 && b.pos <= doc.content.size)
+    .map((b) =>
+      Decoration.widget(
+        b.pos,
+        () => {
+          const root = document.createElement("div");
+          root.className = "veltro-pagination-break";
+          root.setAttribute("contenteditable", "false");
+          root.setAttribute("aria-hidden", "true");
+          root.dataset.paginationWidget = "true";
+          root.style.height = `${b.height}px`;
+
+          const footer = document.createElement("div");
+          footer.className = "write-pagination-footer";
+          footer.style.height = `${metrics.padBottomPx}px`;
+
+          const footerLabel = document.createElement("span");
+          footerLabel.className = "write-pagination-hf-text";
+          footerLabel.textContent = metrics.footerText;
+          footer.appendChild(footerLabel);
+
+          if (metrics.showPageNumbers) {
+            const pageNumEl = document.createElement("span");
+            pageNumEl.className = "write-page-number-badge";
+            pageNumEl.textContent = `Sayfa ${b.pageNum} / ${pageCount}`;
+            footer.appendChild(pageNumEl);
+          }
+
+          const gap = document.createElement("div");
+          gap.className = "write-pagination-gap";
+          gap.style.height = `${PAGE_GAP_PX}px`;
+
+          const header = document.createElement("div");
+          header.className = "write-pagination-header";
+          header.style.height = `${metrics.padTopPx}px`;
+
+          const headerLabel = document.createElement("span");
+          headerLabel.className = "write-pagination-hf-text";
+          headerLabel.textContent = metrics.headerText;
+          header.appendChild(headerLabel);
+
+          root.appendChild(footer);
+          root.appendChild(gap);
+          root.appendChild(header);
+          return root;
+        },
+        {
+          side: -1,
+          key: `pb-${b.pos}-${b.pageNum}-${b.nextPageNum}-${pageCount}-${Math.round(b.height * 10)}-${Math.round(metrics.padTopPx)}-${Math.round(metrics.padBottomPx)}-${metrics.showPageNumbers ? 1 : 0}-${metrics.headerText}-${metrics.footerText}`,
+        }
+      )
+    );
+
+  return DecorationSet.create(doc, widgets);
+}
+
+export const PaginationExtension = Extension.create({
+  name: "pagination",
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<PaginationPluginState>({
+        key: paginationPluginKey,
+        state: {
+          init: () => ({
+            metrics: DEFAULT_PAGINATION_METRICS,
+            breaks: [],
+            pageCount: 1,
+            decorations: DecorationSet.empty,
+          }),
+          apply(tr, prev, _oldState, newState) {
+            const meta = tr.getMeta(paginationPluginKey) as PaginationMeta | undefined;
+            if (meta) {
+              const nextMetrics = meta.metrics ?? prev.metrics;
+              const nextBreaks = meta.breaks ?? (tr.docChanged ? prev.breaks.map((b) => ({ ...b, pos: tr.mapping.map(b.pos) })) : prev.breaks);
+              const nextPageCount = meta.pageCount ?? prev.pageCount;
+
+              if (
+                metricsEqual(prev.metrics, nextMetrics) &&
+                breaksEqual(prev.breaks, nextBreaks) &&
+                prev.pageCount === nextPageCount &&
+                !tr.docChanged
+              ) {
+                return prev;
+              }
+
+              return {
+                metrics: nextMetrics,
+                breaks: nextBreaks,
+                pageCount: nextPageCount,
+                decorations: buildPaginationDecorationSet(
+                  newState.doc,
+                  nextBreaks,
+                  nextPageCount,
+                  nextMetrics
+                ),
+              };
+            }
+
+            if (tr.docChanged && prev.breaks.length > 0) {
+              const mappedBreaks = prev.breaks.map((b) => ({
+                ...b,
+                pos: tr.mapping.map(b.pos),
+              }));
+              return {
+                ...prev,
+                breaks: mappedBreaks,
+                decorations: prev.decorations.map(tr.mapping, newState.doc),
+              };
+            }
+
+            return prev;
+          },
+        },
+        props: {
+          decorations(state) {
+            return paginationPluginKey.getState(state)?.decorations ?? DecorationSet.empty;
+          },
+        },
+        view(editorView) {
+          let rafId: number | null = null;
+          let destroyed = false;
+          let lastMeasuredWidth = 0;
+
+          const runMeasure = () => {
+            rafId = null;
+            if (destroyed || !editorView.dom.isConnected) return;
+
+            const pluginState = paginationPluginKey.getState(editorView.state);
+            if (!pluginState) return;
+
+            const { metrics } = pluginState;
+            const pmEl = editorView.dom as HTMLElement;
+            const unscaledW = pmEl.offsetWidth;
+            if (unscaledW <= 0) return;
+
+            const scale = pmEl.getBoundingClientRect().width / unscaledW || 1;
+            const usableH = Math.max(120, metrics.heightPx - metrics.padTopPx - metrics.padBottomPx);
+            const bridgePx = metrics.padBottomPx + PAGE_GAP_PX + metrics.padTopPx;
+            const pageStride = metrics.heightPx + PAGE_GAP_PX;
+            const pageBodyStart = (k: number) => k * pageStride;
+            const pageBodyEnd = (k: number) => k * pageStride + usableH;
+
+            const blocks: Array<{
+              pos: number;
+              isPageBreak: boolean;
+              boxH: number;
+              mt: number;
+              mb: number;
+            }> = [];
+
+            editorView.state.doc.forEach((node, offset) => {
+              const dom = editorView.nodeDOM(offset);
+              if (!(dom instanceof HTMLElement) || dom.dataset.paginationWidget === "true") {
+                return;
+              }
+              const rect = dom.getBoundingClientRect();
+              const cs = window.getComputedStyle(dom);
+              const mt = parseFloat(cs.marginTop) || 0;
+              const mb = parseFloat(cs.marginBottom) || 0;
+              const boxH = rect.height / scale;
+              blocks.push({
+                pos: offset,
+                isPageBreak: node.type.name === "pageBreak",
+                boxH,
+                mt,
+                mb,
+              });
+            });
+
+            const nextBreaks: PageBreakDecorationInfo[] = [];
+            let pageIdx = 0;
+            let cursorY = 0;
+            let prevMb = 0;
+            let isFirstOnPage = true;
+
+            for (let i = 0; i < blocks.length; i += 1) {
+              const b = blocks[i];
+
+              if (b.isPageBreak) {
+                const gap = isFirstOnPage ? b.mt : Math.max(prevMb, b.mt);
+                const prevCursorY = cursorY;
+                cursorY += gap + b.boxH;
+                prevMb = b.mb;
+
+                let nextPage = pageIdx + 1;
+                if (prevCursorY > pageBodyEnd(pageIdx) + 0.5) {
+                  while (pageBodyStart(nextPage) - (cursorY + prevMb) < bridgePx - 20) {
+                    nextPage += 1;
+                  }
+                }
+                const spacerH = Math.max(
+                  PAGE_GAP_PX + metrics.padTopPx + 24,
+                  pageBodyStart(nextPage) - (cursorY + prevMb)
+                );
+                const nextNodePos =
+                  i + 1 < blocks.length ? blocks[i + 1].pos : editorView.state.doc.content.size;
+
+                nextBreaks.push({
+                  pos: nextNodePos,
+                  pageNum: pageIdx + 1,
+                  nextPageNum: nextPage + 1,
+                  height: spacerH,
+                });
+
+                pageIdx = nextPage;
+                cursorY = pageBodyStart(pageIdx);
+                prevMb = 0;
+                isFirstOnPage = true;
+                continue;
+              }
+
+              const gap = isFirstOnPage ? b.mt : Math.max(prevMb, b.mt);
+              const blockEnd = cursorY + gap + b.boxH;
+
+              if (blockEnd <= pageBodyEnd(pageIdx) + 0.5 || isFirstOnPage) {
+                cursorY = blockEnd;
+                prevMb = b.mb;
+                isFirstOnPage = false;
+                while (cursorY > pageBodyEnd(pageIdx) + 0.5) {
+                  pageIdx += 1;
+                }
+              } else {
+                const contentEndOnPrevPage = cursorY + prevMb;
+                let nextPage = pageIdx + 1;
+                while (pageBodyStart(nextPage) - contentEndOnPrevPage < bridgePx - 0.5) {
+                  nextPage += 1;
+                }
+                const spacerH = pageBodyStart(nextPage) - contentEndOnPrevPage;
+
+                nextBreaks.push({
+                  pos: b.pos,
+                  pageNum: pageIdx + 1,
+                  nextPageNum: nextPage + 1,
+                  height: spacerH,
+                });
+
+                pageIdx = nextPage;
+                cursorY = pageBodyStart(pageIdx) + b.mt + b.boxH;
+                prevMb = b.mb;
+                isFirstOnPage = false;
+                while (cursorY > pageBodyEnd(pageIdx) + 0.5) {
+                  pageIdx += 1;
+                }
+              }
+            }
+
+            const nextPageCount = Math.max(1, pageIdx + 1);
+            if (
+              !breaksEqual(pluginState.breaks, nextBreaks) ||
+              pluginState.pageCount !== nextPageCount
+            ) {
+              const tr = editorView.state.tr.setMeta(paginationPluginKey, {
+                breaks: nextBreaks,
+                pageCount: nextPageCount,
+              } satisfies PaginationMeta);
+              editorView.dispatch(tr);
+            }
+          };
+
+          const scheduleMeasure = () => {
+            if (destroyed) return;
+            if (rafId !== null) {
+              window.cancelAnimationFrame(rafId);
+            }
+            rafId = window.requestAnimationFrame(runMeasure);
+          };
+
+          const handleImageLoad = (event: Event) => {
+            if (event.target instanceof HTMLImageElement) {
+              scheduleMeasure();
+            }
+          };
+
+          editorView.dom.addEventListener("load", handleImageLoad, true);
+
+          let resizeObserver: ResizeObserver | null = null;
+          if (typeof ResizeObserver !== "undefined") {
+            resizeObserver = new ResizeObserver(() => {
+              const currentW = (editorView.dom as HTMLElement).clientWidth;
+              if (currentW !== lastMeasuredWidth) {
+                lastMeasuredWidth = currentW;
+                scheduleMeasure();
+              }
+            });
+            resizeObserver.observe(editorView.dom);
+          }
+
+          scheduleMeasure();
+
+          return {
+            update(view, prevState) {
+              const prevMeta = paginationPluginKey.getState(prevState);
+              const currMeta = paginationPluginKey.getState(view.state);
+              const metricsChanged =
+                prevMeta && currMeta ? !metricsEqual(prevMeta.metrics, currMeta.metrics) : false;
+
+              if (view.state.doc !== prevState.doc || metricsChanged) {
+                scheduleMeasure();
+              }
+            },
+            destroy() {
+              destroyed = true;
+              if (rafId !== null) {
+                window.cancelAnimationFrame(rafId);
+              }
+              editorView.dom.removeEventListener("load", handleImageLoad, true);
+              resizeObserver?.disconnect();
+            },
+          };
+        },
+      }),
+    ];
+  },
+});
+
+export function updatePaginationMetrics(editor: Editor, metrics: PaginationMetrics): void {
+  const current = paginationPluginKey.getState(editor.state);
+  if (current && metricsEqual(current.metrics, metrics)) {
+    return;
+  }
+  const tr = editor.state.tr.setMeta(paginationPluginKey, {
+    metrics,
+    remeasure: true,
+  } satisfies PaginationMeta);
+  editor.view.dispatch(tr);
+}
 
 export interface SearchMatch {
   from: number;
@@ -333,7 +1050,6 @@ export function createWriteExtensions() {
         levels: [1, 2, 3, 4, 5, 6],
       },
       link: false,
-      horizontalRule: false,
     }),
     TextStyle,
     Color,
@@ -344,6 +1060,10 @@ export function createWriteExtensions() {
       types: ["heading", "paragraph"],
     }),
     LineSpacingExtension,
+    IndentExtension,
+    LinkMark,
+    SuperscriptMark,
+    SubscriptMark,
     Table.configure({
       resizable: true,
     }),
@@ -362,6 +1082,7 @@ export function createWriteExtensions() {
       },
     }),
     PageBreakNode,
+    PaginationExtension,
     SearchHighlightExtension,
   ];
 }

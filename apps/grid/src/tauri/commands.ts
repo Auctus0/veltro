@@ -275,6 +275,17 @@ export async function deleteCols(sheet: number, col: number, count = 1): Promise
   return invoke<WorkbookMeta>("delete_cols", { sheet, col, count });
 }
 
+export async function findEdgeCell(
+  sheet: number,
+  row: number,
+  col: number,
+  dr: number,
+  dc: number
+): Promise<[number, number]> {
+  if (!isTauriRuntime()) return browserEngine.findEdgeCell(sheet, row, col, dr, dc);
+  return invoke<[number, number]>("find_edge_cell", { sheet, row, col, dr, dc });
+}
+
 export async function sortRange(
   sheet: number,
   startRow: number,

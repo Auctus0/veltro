@@ -23,27 +23,36 @@ import {
   Contrast,
   Copy,
   File,
+  FilePlus2,
   Heading,
   Highlighter,
   ImagePlus,
+  IndentDecrease,
+  IndentIncrease,
   Italic,
   Layers,
+  Link as LinkIcon,
   List,
   ListOrdered,
+  Minus,
   Moon,
   MoonStar,
   MoveVertical,
   PanelBottom,
   PanelTop,
+  Quote,
   RectangleHorizontal,
   RectangleVertical,
+  RemoveFormatting,
   Rows2,
   Ruler as RulerIcon,
   Scissors,
   Search,
   SeparatorHorizontal,
   Strikethrough,
+  Subscript,
   Sun,
+  Superscript,
   Table as TableIcon,
   Trash2,
   Underline,
@@ -65,6 +74,8 @@ interface WriteRibbonProps {
   onPaste: () => void;
   onOpenFindReplace: () => void;
   onInsertImage: () => void;
+  onInsertBlankPage: () => void;
+  onOpenLinkModal: () => void;
   onOpenHeaderFooterModal: () => void;
   onTogglePageNumbers: () => void;
   onPageSizeChange: (size: PageSize) => void;
@@ -117,6 +128,8 @@ export function buildWriteRibbonTabs({
   onPaste,
   onOpenFindReplace,
   onInsertImage,
+  onInsertBlankPage,
+  onOpenLinkModal,
   onOpenHeaderFooterModal,
   onTogglePageNumbers,
   onPageSizeChange,
@@ -279,6 +292,26 @@ export function buildWriteRibbonTabs({
                   disabled={!editor}
                   onClick={() => editor?.chain().focus().toggleStrike().run()}
                 />
+                <RibbonButton
+                  size="icon"
+                  icon={<Superscript size={14} strokeWidth={1.5} />}
+                  ariaLabel="Üst Simge"
+                  tooltip="Üst Simge (x²)"
+                  shortcut="Ctrl+."
+                  active={Boolean(editor?.isActive("superscript"))}
+                  disabled={!editor}
+                  onClick={() => editor?.chain().focus().toggleSuperscript().run()}
+                />
+                <RibbonButton
+                  size="icon"
+                  icon={<Subscript size={14} strokeWidth={1.5} />}
+                  ariaLabel="Alt Simge"
+                  tooltip="Alt Simge (x₂)"
+                  shortcut="Ctrl+,"
+                  active={Boolean(editor?.isActive("subscript"))}
+                  disabled={!editor}
+                  onClick={() => editor?.chain().focus().toggleSubscript().run()}
+                />
                 <RibbonDropdown
                   size="icon"
                   icon={
@@ -339,6 +372,14 @@ export function buildWriteRibbonTabs({
                     />
                   )}
                 </RibbonDropdown>
+                <RibbonButton
+                  size="icon"
+                  icon={<RemoveFormatting size={14} strokeWidth={1.5} />}
+                  ariaLabel="Biçimlendirmeyi Temizle"
+                  tooltip="Biçimlendirmeyi Temizle"
+                  disabled={!editor}
+                  onClick={() => editor?.chain().focus().unsetAllMarks().clearNodes().run()}
+                />
               </div>
             </div>
           </RibbonGroup>
@@ -393,6 +434,15 @@ export function buildWriteRibbonTabs({
                   disabled={!editor}
                   onClick={() => editor?.chain().focus().setTextAlign("justify").run()}
                 />
+                <RibbonButton
+                  size="icon"
+                  icon={<Quote size={14} strokeWidth={1.5} />}
+                  ariaLabel="Alıntı"
+                  tooltip="Alıntı"
+                  active={Boolean(editor?.isActive("blockquote"))}
+                  disabled={!editor}
+                  onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+                />
               </div>
               <div className="write-ribbon-row">
                 <RibbonButton
@@ -412,6 +462,22 @@ export function buildWriteRibbonTabs({
                   active={Boolean(editor?.isActive("orderedList"))}
                   disabled={!editor}
                   onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+                />
+                <RibbonButton
+                  size="icon"
+                  icon={<IndentDecrease size={14} strokeWidth={1.5} />}
+                  ariaLabel="Girinti Azalt"
+                  tooltip="Girinti Azalt"
+                  disabled={!editor}
+                  onClick={() => editor?.chain().focus().decreaseIndent().run()}
+                />
+                <RibbonButton
+                  size="icon"
+                  icon={<IndentIncrease size={14} strokeWidth={1.5} />}
+                  ariaLabel="Girinti Artır"
+                  tooltip="Girinti Artır"
+                  disabled={!editor}
+                  onClick={() => editor?.chain().focus().increaseIndent().run()}
                 />
                 <RibbonDropdown
                   size="sm"
@@ -516,13 +582,40 @@ export function buildWriteRibbonTabs({
             />
           </RibbonGroup>
 
-          <RibbonGroup label="Sayfa">
+          <RibbonGroup label="Sayfalar">
+            <RibbonButton
+              size="lg"
+              icon={<FilePlus2 size={16} strokeWidth={1.5} />}
+              label="Boş Sayfa"
+              tooltip="Boş Sayfa Ekle"
+              disabled={!editor}
+              onClick={onInsertBlankPage}
+            />
             <RibbonButton
               size="lg"
               icon={<SeparatorHorizontal size={16} strokeWidth={1.5} />}
               label="Sayfa Sonu"
+              shortcut="Ctrl+Enter"
               disabled={!editor}
               onClick={() => editor?.chain().focus().insertPageBreak().run()}
+            />
+            <RibbonButton
+              size="lg"
+              icon={<Minus size={16} strokeWidth={1.5} />}
+              label="Yatay Çizgi"
+              tooltip="Yatay Çizgi Ekle"
+              disabled={!editor}
+              onClick={() => editor?.chain().focus().setHorizontalRule().run()}
+            />
+            <RibbonButton
+              size="lg"
+              icon={<LinkIcon size={16} strokeWidth={1.5} />}
+              label="Bağlantı"
+              tooltip="Bağlantı Ekle"
+              shortcut="Ctrl+K"
+              active={Boolean(editor?.isActive("link"))}
+              disabled={!editor}
+              onClick={onOpenLinkModal}
             />
           </RibbonGroup>
 

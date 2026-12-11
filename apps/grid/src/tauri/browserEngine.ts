@@ -4,6 +4,9 @@ import {
   createDefaultCellStyle,
   DEFAULT_COL_WIDTH,
   DEFAULT_ROW_HEIGHT,
+  GRID_MAX_COLS,
+  GRID_MAX_ROWS,
+  lettersToCol,
   normalizeRange,
   parseA1,
   type ActiveFilterState,
@@ -257,12 +260,18 @@ export class BrowserGridEngine {
   getViewport(sheetIdx: number, r0: number, r1: number, c0: number, c1: number): GridCell[] {
     const sheet = this.sheets[sheetIdx];
     if (!sheet) return [];
+    const maxR = Math.min(r1, GRID_MAX_ROWS - 1);
+    const maxC = Math.min(c1, GRID_MAX_COLS - 1);
+    if (maxR < r0 || maxC < c0) return [];
+
     const out: GridCell[] = [];
-    const defStyle = createDefaultCellStyle();
-    for (let r = r0; r <= r1; r++) {
-      for (let c = c0; c <= c1; c++) {
-        const stored = sheet.cells.get(cellKey(r, c));
-        if (stored) {
+    const area = (maxR - r0 + 1) * (maxC - c0 + 1);
+    if (sheet.cells.size < area) {
+      sheet.cells.forEach((stored, key) => {
+        const sep = key.indexOf(":");
+        const r = Number(key.slice(0, sep));
+        const c = Number(key.slice(sep + 1));
+        if (r >= r0 && r <= maxR && c >= c0 && c <= maxC) {
           out.push({
             row: r,
             col: c,
@@ -273,17 +282,25 @@ export class BrowserGridEngine {
             is_error: stored.isError,
             style: cloneStyle(stored.style),
           });
-        } else {
-          out.push({
-            row: r,
-            col: c,
-            raw: "",
-            display: "",
-            value: null,
-            value_type: "Empty",
-            is_error: false,
-            style: cloneStyle(defStyle),
-          });
+        }
+      });
+      out.sort((a, b) => (a.row !== b.row ? a.row - b.row : a.col - b.col));
+    } else {
+      for (let r = r0; r <= maxR; r++) {
+        for (let c = c0; c <= maxC; c++) {
+          const stored = sheet.cells.get(cellKey(r, c));
+          if (stored) {
+            out.push({
+              row: r,
+              col: c,
+              raw: stored.raw,
+              display: stored.display,
+              value: stored.value,
+              value_type: stored.valueType,
+              is_error: stored.isError,
+              style: cloneStyle(stored.style),
+            });
+          }
         }
       }
     }
@@ -1015,6 +1032,49 @@ export class BrowserGridEngine {
     return this.meta();
   }
 
+  private shiftSheetFormulaRefs(
+    formula: string,
+    axis: "row" | "col",
+    at: number,
+    delta: number
+  ): string {
+    if (!formula.startsWith("=")) return formula;
+    return formula.replace(
+      /(\$?)([A-Za-z]{1,3})(\$?)(\d+)/g,
+      (full, absC: string, colStr: string, absR: string, rowStr: string) => {
+        const col = lettersToCol(colStr);
+        const row1 = Number(rowStr);
+        if (col === null || !Number.isInteger(row1) || row1 < 1 || row1 > GRID_MAX_ROWS) {
+          return full;
+        }
+        const row = row1 - 1;
+        if (axis === "row") {
+          if (delta > 0) {
+            const nr = row >= at ? row + delta : row;
+            if (nr >= GRID_MAX_ROWS) return "#REF!";
+            return `${absC}${colToLetters(col)}${absR}${nr + 1}`;
+          } else {
+            const count = -delta;
+            if (row < at) return full;
+            if (row < at + count) return "#REF!";
+            return `${absC}${colToLetters(col)}${absR}${row - count + 1}`;
+          }
+        } else {
+          if (delta > 0) {
+            const nc = col >= at ? col + delta : col;
+            if (nc >= GRID_MAX_COLS) return "#REF!";
+            return `${absC}${colToLetters(nc)}${absR}${row + 1}`;
+          } else {
+            const count = -delta;
+            if (col < at) return full;
+            if (col < at + count) return "#REF!";
+            return `${absC}${colToLetters(col - count)}${absR}${row + 1}`;
+          }
+        }
+      }
+    );
+  }
+
   insertRows(sheetIdx: number, atRow: number, count: number): WorkbookMeta {
     const sheet = this.sheets[sheetIdx];
     if (!sheet || count <= 0) return this.meta();
@@ -1023,9 +1083,42 @@ export class BrowserGridEngine {
     sheet.cells.forEach((cell, key) => {
       const [r, c] = key.split(":").map(Number);
       const nr = r >= atRow ? r + count : r;
-      nextCells.set(cellKey(nr, c), cell);
+      if (nr < GRID_MAX_ROWS) {
+        const nextRaw = cell.raw.startsWith("=")
+          ? this.shiftSheetFormulaRefs(cell.raw, "row", atRow, count)
+          : cell.raw;
+        nextCells.set(cellKey(nr, c), { ...cell, raw: nextRaw });
+      }
     });
     sheet.cells = nextCells;
+
+    const nextHeights: Record<number, number> = {};
+    for (const [rStr, h] of Object.entries(sheet.rowHeights)) {
+      const r = Number(rStr);
+      const nr = r >= atRow ? r + count : r;
+      if (nr < GRID_MAX_ROWS) nextHeights[nr] = h;
+    }
+    sheet.rowHeights = nextHeights;
+
+    const nextHidden = new Set<number>();
+    sheet.hiddenRows.forEach((r) => {
+      const nr = r >= atRow ? r + count : r;
+      if (nr < GRID_MAX_ROWS) nextHidden.add(nr);
+    });
+    sheet.hiddenRows = nextHidden;
+
+    sheet.merges = sheet.merges
+      .map((m) => ({
+        ...m,
+        start_row: m.start_row >= atRow ? m.start_row + count : m.start_row,
+        end_row: Math.min(
+          GRID_MAX_ROWS - 1,
+          m.end_row >= atRow ? m.end_row + count : m.end_row
+        ),
+      }))
+      .filter((m) => m.start_row < GRID_MAX_ROWS && m.end_row >= m.start_row);
+
+    this.recalcAll();
     return this.meta();
   }
 
@@ -1033,13 +1126,49 @@ export class BrowserGridEngine {
     const sheet = this.sheets[sheetIdx];
     if (!sheet || count <= 0) return this.meta();
     this.pushUndo();
+    const endDel = atRow + count;
     const nextCells = new Map<string, BrowserCell>();
     sheet.cells.forEach((cell, key) => {
       const [r, c] = key.split(":").map(Number);
-      if (r < atRow) nextCells.set(key, cell);
-      else if (r >= atRow + count) nextCells.set(cellKey(r - count, c), cell);
+      if (r < atRow || r >= endDel) {
+        const nr = r >= endDel ? r - count : r;
+        const nextRaw = cell.raw.startsWith("=")
+          ? this.shiftSheetFormulaRefs(cell.raw, "row", atRow, -count)
+          : cell.raw;
+        nextCells.set(cellKey(nr, c), { ...cell, raw: nextRaw });
+      }
     });
     sheet.cells = nextCells;
+
+    const nextHeights: Record<number, number> = {};
+    for (const [rStr, h] of Object.entries(sheet.rowHeights)) {
+      const r = Number(rStr);
+      if (r < atRow) nextHeights[r] = h;
+      else if (r >= endDel) nextHeights[r - count] = h;
+    }
+    sheet.rowHeights = nextHeights;
+
+    const nextHidden = new Set<number>();
+    sheet.hiddenRows.forEach((r) => {
+      if (r < atRow) nextHidden.add(r);
+      else if (r >= endDel) nextHidden.add(r - count);
+    });
+    sheet.hiddenRows = nextHidden;
+
+    sheet.merges = sheet.merges
+      .filter((m) => !(m.start_row >= atRow && m.end_row < endDel))
+      .map((m) => {
+        let sr = m.start_row;
+        let er = m.end_row;
+        if (sr >= endDel) sr -= count;
+        else if (sr >= atRow) sr = atRow;
+        if (er >= endDel) er -= count;
+        else if (er >= atRow) er = Math.max(0, atRow - 1);
+        return { ...m, start_row: sr, end_row: er };
+      })
+      .filter((m) => m.end_row >= m.start_row);
+
+    this.recalcAll();
     return this.meta();
   }
 
@@ -1051,9 +1180,35 @@ export class BrowserGridEngine {
     sheet.cells.forEach((cell, key) => {
       const [r, c] = key.split(":").map(Number);
       const nc = c >= atCol ? c + count : c;
-      nextCells.set(cellKey(r, nc), cell);
+      if (nc < GRID_MAX_COLS) {
+        const nextRaw = cell.raw.startsWith("=")
+          ? this.shiftSheetFormulaRefs(cell.raw, "col", atCol, count)
+          : cell.raw;
+        nextCells.set(cellKey(r, nc), { ...cell, raw: nextRaw });
+      }
     });
     sheet.cells = nextCells;
+
+    const nextWidths: Record<number, number> = {};
+    for (const [cStr, w] of Object.entries(sheet.colWidths)) {
+      const c = Number(cStr);
+      const nc = c >= atCol ? c + count : c;
+      if (nc < GRID_MAX_COLS) nextWidths[nc] = w;
+    }
+    sheet.colWidths = nextWidths;
+
+    sheet.merges = sheet.merges
+      .map((m) => ({
+        ...m,
+        start_col: m.start_col >= atCol ? m.start_col + count : m.start_col,
+        end_col: Math.min(
+          GRID_MAX_COLS - 1,
+          m.end_col >= atCol ? m.end_col + count : m.end_col
+        ),
+      }))
+      .filter((m) => m.start_col < GRID_MAX_COLS && m.end_col >= m.start_col);
+
+    this.recalcAll();
     return this.meta();
   }
 
@@ -1061,14 +1216,140 @@ export class BrowserGridEngine {
     const sheet = this.sheets[sheetIdx];
     if (!sheet || count <= 0) return this.meta();
     this.pushUndo();
+    const endDel = atCol + count;
     const nextCells = new Map<string, BrowserCell>();
     sheet.cells.forEach((cell, key) => {
       const [r, c] = key.split(":").map(Number);
-      if (c < atCol) nextCells.set(key, cell);
-      else if (c >= atCol + count) nextCells.set(cellKey(r, c - count), cell);
+      if (c < atCol || c >= endDel) {
+        const nc = c >= endDel ? c - count : c;
+        const nextRaw = cell.raw.startsWith("=")
+          ? this.shiftSheetFormulaRefs(cell.raw, "col", atCol, -count)
+          : cell.raw;
+        nextCells.set(cellKey(r, nc), { ...cell, raw: nextRaw });
+      }
     });
     sheet.cells = nextCells;
+
+    const nextWidths: Record<number, number> = {};
+    for (const [cStr, w] of Object.entries(sheet.colWidths)) {
+      const c = Number(cStr);
+      if (c < atCol) nextWidths[c] = w;
+      else if (c >= endDel) nextWidths[c - count] = w;
+    }
+    sheet.colWidths = nextWidths;
+
+    sheet.merges = sheet.merges
+      .filter((m) => !(m.start_col >= atCol && m.end_col < endDel))
+      .map((m) => {
+        let sc = m.start_col;
+        let ec = m.end_col;
+        if (sc >= endDel) sc -= count;
+        else if (sc >= atCol) sc = atCol;
+        if (ec >= endDel) ec -= count;
+        else if (ec >= atCol) ec = Math.max(0, atCol - 1);
+        return { ...m, start_col: sc, end_col: ec };
+      })
+      .filter((m) => m.end_col >= m.start_col);
+
+    this.recalcAll();
     return this.meta();
+  }
+
+  findEdgeCell(
+    sheetIdx: number,
+    row: number,
+    col: number,
+    dr: number,
+    dc: number
+  ): [number, number] {
+    const sheet = this.sheets[sheetIdx];
+    const r0 = Math.min(GRID_MAX_ROWS - 1, Math.max(0, row));
+    const c0 = Math.min(GRID_MAX_COLS - 1, Math.max(0, col));
+    if (!sheet || (dr === 0 && dc === 0)) return [r0, c0];
+
+    const isPop = (r: number, c: number) => {
+      if (sheet.hiddenRows.has(r)) return false;
+      const cell = sheet.cells.get(cellKey(r, c));
+      return Boolean(cell && (cell.raw !== "" || cell.valueType !== "Empty"));
+    };
+
+    if (dr !== 0) {
+      const step = Math.sign(dr);
+      if ((step < 0 && r0 === 0) || (step > 0 && r0 === GRID_MAX_ROWS - 1)) return [r0, c0];
+      const popRows: number[] = [];
+      sheet.cells.forEach((cell, key) => {
+        const sep = key.indexOf(":");
+        const r = Number(key.slice(0, sep));
+        const c = Number(key.slice(sep + 1));
+        if (
+          c === c0 &&
+          !sheet.hiddenRows.has(r) &&
+          (cell.raw !== "" || cell.valueType !== "Empty")
+        ) {
+          popRows.push(r);
+        }
+      });
+      popRows.sort((a, b) => a - b);
+
+      const curPop = isPop(r0, c0);
+      const nextPop = isPop(r0 + step, c0);
+      if (curPop && nextPop) {
+        let idx = popRows.indexOf(r0);
+        if (idx >= 0) {
+          if (step > 0) {
+            while (idx + 1 < popRows.length && popRows[idx + 1] === popRows[idx] + 1) idx++;
+          } else {
+            while (idx > 0 && popRows[idx - 1] + 1 === popRows[idx]) idx--;
+          }
+          return [popRows[idx], c0];
+        }
+      }
+      if (step > 0) {
+        const found = popRows.find((r) => r > r0);
+        return [found !== undefined ? found : GRID_MAX_ROWS - 1, c0];
+      } else {
+        for (let i = popRows.length - 1; i >= 0; i--) {
+          if (popRows[i] < r0) return [popRows[i], c0];
+        }
+        return [0, c0];
+      }
+    }
+
+    const step = Math.sign(dc);
+    if ((step < 0 && c0 === 0) || (step > 0 && c0 === GRID_MAX_COLS - 1)) return [r0, c0];
+    const popCols: number[] = [];
+    sheet.cells.forEach((cell, key) => {
+      const sep = key.indexOf(":");
+      const r = Number(key.slice(0, sep));
+      const c = Number(key.slice(sep + 1));
+      if (r === r0 && (cell.raw !== "" || cell.valueType !== "Empty")) {
+        popCols.push(c);
+      }
+    });
+    popCols.sort((a, b) => a - b);
+
+    const curPop = isPop(r0, c0);
+    const nextPop = isPop(r0, c0 + step);
+    if (curPop && nextPop) {
+      let idx = popCols.indexOf(c0);
+      if (idx >= 0) {
+        if (step > 0) {
+          while (idx + 1 < popCols.length && popCols[idx + 1] === popCols[idx] + 1) idx++;
+        } else {
+          while (idx > 0 && popCols[idx - 1] + 1 === popCols[idx]) idx--;
+        }
+        return [r0, popCols[idx]];
+      }
+    }
+    if (step > 0) {
+      const found = popCols.find((c) => c > c0);
+      return [r0, found !== undefined ? found : GRID_MAX_COLS - 1];
+    } else {
+      for (let i = popCols.length - 1; i >= 0; i--) {
+        if (popCols[i] < c0) return [r0, popCols[i]];
+      }
+      return [r0, 0];
+    }
   }
 
   sortRange(

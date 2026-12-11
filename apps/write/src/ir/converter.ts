@@ -108,6 +108,23 @@ function runsToTipTapContent(runs: TextRun[]): JSONContent[] {
       });
     }
 
+    if (run.superscript) {
+      marks.push({ type: "superscript" });
+    }
+    if (run.subscript) {
+      marks.push({ type: "subscript" });
+    }
+    if (run.link && run.link.trim()) {
+      marks.push({
+        type: "link",
+        attrs: {
+          href: run.link.trim(),
+          target: "_blank",
+          rel: "noopener noreferrer",
+        },
+      });
+    }
+
     const parts = run.text.split("\n");
     parts.forEach((part, index) => {
       if (part.length > 0) {
@@ -181,6 +198,19 @@ function tiptapInlineToRuns(content: JSONContent[] | undefined): TextRun[] {
           run.highlight = hl;
           break;
         }
+        case "superscript":
+          run.superscript = true;
+          break;
+        case "subscript":
+          run.subscript = true;
+          break;
+        case "link": {
+          const href = typeof mark.attrs?.href === "string" ? mark.attrs.href.trim() : "";
+          if (href) {
+            run.link = href;
+          }
+          break;
+        }
         case "textStyle": {
           const attrs = mark.attrs ?? {};
           if (typeof attrs.color === "string") {
@@ -217,7 +247,10 @@ function mergeAdjacentRuns(runs: TextRun[]): TextRun[] {
       prev.font_family === run.font_family &&
       prev.font_size_pt === run.font_size_pt &&
       prev.color === run.color &&
-      prev.highlight === run.highlight
+      prev.highlight === run.highlight &&
+      Boolean(prev.superscript) === Boolean(run.superscript) &&
+      Boolean(prev.subscript) === Boolean(run.subscript) &&
+      (prev.link ?? null) === (run.link ?? null)
     ) {
       prev.text += run.text;
     } else {
@@ -247,43 +280,79 @@ function buildDataUrl(dataBase64: string, mime: string): string {
   return `data:${mime || "image/png"};base64,${trimmed}`;
 }
 
+function paragraphIrToTipTapNode(p: Extract<DocBlock, { Paragraph: unknown }>["Paragraph"]): JSONContent {
+  const inline = runsToTipTapContent(p.runs);
+  const lineSpacing =
+    typeof p.line_spacing === "number" && p.line_spacing > 0 ? p.line_spacing : 1.15;
+  const indent =
+    typeof p.indent_level === "number" && Number.isFinite(p.indent_level) && p.indent_level > 0
+      ? Math.min(8, Math.round(p.indent_level))
+      : 0;
+
+  if (p.heading_level !== null && p.heading_level >= 1 && p.heading_level <= 6) {
+    return {
+      type: "heading",
+      attrs: {
+        level: p.heading_level,
+        textAlign: textAlignToCss(p.align),
+        lineSpacing,
+        ...(indent > 0 ? { indent } : {}),
+      },
+      ...(inline.length > 0 ? { content: inline } : {}),
+    };
+  }
+
+  return {
+    type: "paragraph",
+    attrs: {
+      textAlign: textAlignToCss(p.align),
+      lineSpacing,
+      ...(indent > 0 ? { indent } : {}),
+    },
+    ...(inline.length > 0 ? { content: inline } : {}),
+  };
+}
+
 export function wordDocumentToTiptap(doc: WordDocument): JSONContent {
   const content: JSONContent[] = [];
+  let pendingBlockquote: JSONContent[] = [];
+
+  const flushBlockquote = () => {
+    if (pendingBlockquote.length > 0) {
+      content.push({
+        type: "blockquote",
+        content: pendingBlockquote,
+      });
+      pendingBlockquote = [];
+    }
+  };
 
   for (const block of doc.blocks) {
     if (block === "PageBreak") {
+      flushBlockquote();
       content.push({ type: "pageBreak" });
       continue;
     }
 
     if ("Paragraph" in block) {
       const p = block.Paragraph;
-      const inline = runsToTipTapContent(p.runs);
-      const lineSpacing =
-        typeof p.line_spacing === "number" && p.line_spacing > 0 ? p.line_spacing : 1.15;
+      if (p.horizontal_rule) {
+        flushBlockquote();
+        content.push({ type: "horizontalRule" });
+        continue;
+      }
 
-      if (p.heading_level !== null && p.heading_level >= 1 && p.heading_level <= 6) {
-        content.push({
-          type: "heading",
-          attrs: {
-            level: p.heading_level,
-            textAlign: textAlignToCss(p.align),
-            lineSpacing,
-          },
-          ...(inline.length > 0 ? { content: inline } : {}),
-        });
+      const node = paragraphIrToTipTapNode(p);
+      if (p.blockquote) {
+        pendingBlockquote.push(node);
       } else {
-        content.push({
-          type: "paragraph",
-          attrs: {
-            textAlign: textAlignToCss(p.align),
-            lineSpacing,
-          },
-          ...(inline.length > 0 ? { content: inline } : {}),
-        });
+        flushBlockquote();
+        content.push(node);
       }
       continue;
     }
+
+    flushBlockquote();
 
     if ("BulletList" in block) {
       const items = block.BulletList.items.length > 0 ? block.BulletList.items : [[]];
@@ -370,6 +439,8 @@ export function wordDocumentToTiptap(doc: WordDocument): JSONContent {
     }
   }
 
+  flushBlockquote();
+
   if (content.length === 0) {
     content.push({
       type: "paragraph",
@@ -423,12 +494,17 @@ export function tiptapToWordDocument(
           typeof node.attrs?.lineSpacing === "number" && node.attrs.lineSpacing > 0
             ? node.attrs.lineSpacing
             : 1.15;
+        const indentLevel =
+          typeof node.attrs?.indent === "number" && node.attrs.indent > 0
+            ? Math.min(8, Math.round(node.attrs.indent))
+            : undefined;
         blocks.push({
           Paragraph: {
             heading_level: null,
             align: cssToTextAlign(node.attrs?.textAlign),
             line_spacing: lineSpacing,
             runs: tiptapInlineToRuns(node.content),
+            ...(indentLevel ? { indent_level: indentLevel } : {}),
           },
         });
         break;
@@ -441,12 +517,17 @@ export function tiptapToWordDocument(
           typeof node.attrs?.lineSpacing === "number" && node.attrs.lineSpacing > 0
             ? node.attrs.lineSpacing
             : 1.15;
+        const indentLevel =
+          typeof node.attrs?.indent === "number" && node.attrs.indent > 0
+            ? Math.min(8, Math.round(node.attrs.indent))
+            : undefined;
         blocks.push({
           Paragraph: {
             heading_level: headingLevel,
             align: cssToTextAlign(node.attrs?.textAlign),
             line_spacing: lineSpacing,
             runs: tiptapInlineToRuns(node.content),
+            ...(indentLevel ? { indent_level: indentLevel } : {}),
           },
         });
         break;
@@ -546,36 +627,106 @@ export function tiptapToWordDocument(
         break;
       }
 
-      case "pageBreak":
-      case "horizontalRule": {
+      case "pageBreak": {
         blocks.push("PageBreak");
         break;
       }
 
-      case "blockquote":
-      case "codeBlock": {
+      case "horizontalRule": {
+        blocks.push({
+          Paragraph: {
+            heading_level: null,
+            align: "Left",
+            line_spacing: 1.15,
+            runs: [
+              {
+                text: "────────────────────────────────────────",
+                bold: false,
+                italic: false,
+                underline: false,
+                strike: false,
+                font_family: null,
+                font_size_pt: null,
+                color: "#C8C6C4",
+                highlight: null,
+              },
+            ],
+            horizontal_rule: true,
+          },
+        });
+        break;
+      }
+
+      case "blockquote": {
         const inner = node.content ?? [];
-        if (node.type === "codeBlock") {
+        if (inner.length === 0) {
           blocks.push({
             Paragraph: {
               heading_level: null,
               align: "Left",
               line_spacing: 1.15,
-              runs: tiptapInlineToRuns(inner),
+              runs: [],
+              blockquote: true,
             },
           });
-        } else {
-          for (const child of inner) {
+          break;
+        }
+        for (const child of inner) {
+          if (child.type === "heading") {
+            const rawLevel = Number(child.attrs?.level ?? 1);
+            const headingLevel = Math.min(6, Math.max(1, Math.round(rawLevel)));
+            const lineSpacing =
+              typeof child.attrs?.lineSpacing === "number" && child.attrs.lineSpacing > 0
+                ? child.attrs.lineSpacing
+                : 1.15;
+            blocks.push({
+              Paragraph: {
+                heading_level: headingLevel,
+                align: cssToTextAlign(child.attrs?.textAlign),
+                line_spacing: lineSpacing,
+                runs: tiptapInlineToRuns(child.content),
+                blockquote: true,
+              },
+            });
+          } else if (child.type === "bulletList") {
+            const items = (child.content ?? [])
+              .filter((item) => item.type === "listItem")
+              .map(extractListItemRuns);
+            blocks.push({ BulletList: { items } });
+          } else if (child.type === "orderedList") {
+            const items = (child.content ?? [])
+              .filter((item) => item.type === "listItem")
+              .map(extractListItemRuns);
+            blocks.push({ OrderedList: { items } });
+          } else {
+            const lineSpacing =
+              typeof child.attrs?.lineSpacing === "number" && child.attrs.lineSpacing > 0
+                ? child.attrs.lineSpacing
+                : 1.15;
             blocks.push({
               Paragraph: {
                 heading_level: null,
                 align: cssToTextAlign(child.attrs?.textAlign),
-                line_spacing: 1.15,
+                line_spacing: lineSpacing,
                 runs: tiptapInlineToRuns(child.content),
+                blockquote: true,
               },
             });
           }
         }
+        break;
+      }
+
+      case "codeBlock": {
+        const inner = node.content ?? [];
+        blocks.push({
+          Paragraph: {
+            heading_level: null,
+            align: "Left",
+            line_spacing: 1.15,
+            runs: tiptapInlineToRuns(inner),
+          },
+        });
         break;
       }
     }

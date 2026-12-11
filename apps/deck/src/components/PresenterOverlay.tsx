@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ChevronLeft, ChevronRight, StickyNote, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  CircleDot,
+  MonitorOff,
+  Square,
+  StickyNote,
+  X,
+} from "lucide-react";
 import { isTauriRuntime } from "../tauri/commands.ts";
 import type { AspectRatio, SlideData } from "../types/presentation.ts";
 import { getSlideDimensions } from "../types/presentation.ts";
@@ -13,6 +21,8 @@ export interface PresenterOverlayProps {
   onExit: () => void;
 }
 
+type ScreenPauseMode = "black" | "white" | null;
+
 export function PresenterOverlay({
   slides,
   aspectRatio,
@@ -24,11 +34,14 @@ export function PresenterOverlay({
   );
   const [ended, setEnded] = useState<boolean>(false);
   const [showNotesPeek, setShowNotesPeek] = useState<boolean>(false);
+  const [laserActive, setLaserActive] = useState<boolean>(false);
+  const [screenPause, setScreenPause] = useState<ScreenPauseMode>(null);
   const [viewport, setViewport] = useState<{ w: number; h: number }>({
     w: typeof window !== "undefined" ? window.innerWidth : 1280,
     h: typeof window !== "undefined" ? window.innerHeight : 720,
   });
 
+  const laserDotRef = useRef<HTMLDivElement>(null);
   const dims = getSlideDimensions(aspectRatio);
 
   const exitPresenter = useCallback(async () => {
@@ -65,7 +78,6 @@ export function PresenterOverlay({
     };
     const handleFsChange = () => {
       if (!isTauriRuntime() && !document.fullscreenElement && active) {
-        // Kullanıcı tarayıcı ESC ile tam ekrandan çıktıysa sunumdan çık
         onExit();
       }
     };
@@ -84,6 +96,10 @@ export function PresenterOverlay({
   }, [onExit]);
 
   const goNext = useCallback(() => {
+    if (screenPause !== null) {
+      setScreenPause(null);
+      return;
+    }
     if (ended) {
       void exitPresenter();
       return;
@@ -93,15 +109,19 @@ export function PresenterOverlay({
     } else {
       setCurrentIndex((i) => Math.min(slides.length - 1, i + 1));
     }
-  }, [currentIndex, ended, exitPresenter, slides.length]);
+  }, [currentIndex, ended, exitPresenter, screenPause, slides.length]);
 
   const goPrev = useCallback(() => {
+    if (screenPause !== null) {
+      setScreenPause(null);
+      return;
+    }
     if (ended) {
       setEnded(false);
       return;
     }
     setCurrentIndex((i) => Math.max(0, i - 1));
-  }, [ended]);
+  }, [ended, screenPause]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -109,7 +129,36 @@ export function PresenterOverlay({
         e.preventDefault();
         e.stopPropagation();
         void exitPresenter();
-      } else if (
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const lower = e.key.toLowerCase();
+      if (lower === "l") {
+        e.preventDefault();
+        setLaserActive((v) => !v);
+        return;
+      }
+      if (lower === "b") {
+        e.preventDefault();
+        setScreenPause((prev) => (prev === "black" ? null : "black"));
+        return;
+      }
+      if (lower === "w") {
+        e.preventDefault();
+        setScreenPause((prev) => (prev === "white" ? null : "white"));
+        return;
+      }
+      if (lower === "n") {
+        e.preventDefault();
+        setShowNotesPeek((v) => !v);
+        return;
+      }
+
+      if (screenPause !== null) return;
+
+      if (
         e.key === "ArrowRight" ||
         e.key === "ArrowDown" ||
         e.key === " " ||
@@ -130,7 +179,7 @@ export function PresenterOverlay({
     };
     window.addEventListener("keydown", handleKey, true);
     return () => window.removeEventListener("keydown", handleKey, true);
-  }, [exitPresenter, goNext, goPrev]);
+  }, [exitPresenter, goNext, goPrev, screenPause]);
 
   const slide = slides[currentIndex] ?? slides[0];
   const scale = Math.min(viewport.w / dims.width, viewport.h / dims.height);
@@ -141,9 +190,32 @@ export function PresenterOverlay({
       ? "deck-presenter-anim-slide"
       : "";
 
-  const sortedElements = slide
-    ? [...slide.elements].sort((a, b) => a.z_index - b.z_index)
-    : [];
+  const sortedElements = useMemo(
+    () => (slide ? [...slide.elements].sort((a, b) => a.z_index - b.z_index) : []),
+    [slide]
+  );
+
+  const showLaserOnSlide = laserActive && screenPause === null && !ended;
+
+  const handleStageMouseMove = useCallback(
+    (e: ReactMouseEvent<HTMLDivElement>) => {
+      const dot = laserDotRef.current;
+      if (!dot || !showLaserOnSlide) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      dot.style.opacity = "1";
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    },
+    [showLaserOnSlide]
+  );
+
+  const handleStageMouseLeave = useCallback(() => {
+    const dot = laserDotRef.current;
+    if (dot) {
+      dot.style.opacity = "0";
+    }
+  }, []);
 
   return (
     <div
@@ -151,7 +223,9 @@ export function PresenterOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Slayt Gösterisi"
-      onClick={goNext}
+      onClick={() => {
+        if (screenPause === null) goNext();
+      }}
     >
       {ended || !slide ? (
         <div className="deck-presenter-end">
@@ -161,11 +235,15 @@ export function PresenterOverlay({
       ) : (
         <div
           key={`${slide.id}-${currentIndex}`}
-          className={`deck-presenter-stage ${transitionClass}`.trim()}
+          className={`deck-presenter-stage ${transitionClass}${
+            showLaserOnSlide ? " is-laser-active" : ""
+          }`.trim()}
           style={{
             width: dims.width * scale,
             height: dims.height * scale,
           }}
+          onMouseMove={handleStageMouseMove}
+          onMouseLeave={handleStageMouseLeave}
         >
           <div
             className="deck-slide-canvas deck-slide-canvas--presenter"
@@ -194,10 +272,29 @@ export function PresenterOverlay({
               </div>
             ))}
           </div>
+
+          {showLaserOnSlide ? (
+            <div
+              ref={laserDotRef}
+              className="deck-presenter-laser-dot"
+              aria-hidden="true"
+            />
+          ) : null}
         </div>
       )}
 
-      {showNotesPeek && slide && !ended ? (
+      {screenPause !== null ? (
+        <div
+          className={`deck-presenter-pause-screen deck-presenter-pause-screen--${screenPause}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            setScreenPause(null);
+          }}
+          aria-label={screenPause === "black" ? "Siyah Ekran" : "Beyaz Ekran"}
+        />
+      ) : null}
+
+      {showNotesPeek && slide && !ended && screenPause === null ? (
         <div
           className="deck-presenter-notes-peek"
           onClick={(e) => e.stopPropagation()}
@@ -242,13 +339,49 @@ export function PresenterOverlay({
 
         <button
           type="button"
+          className={`deck-presenter-hud-btn${laserActive ? " is-active" : ""}`}
+          onClick={() => setLaserActive((v) => !v)}
+          title="Lazer İşaretçi (L)"
+          aria-label="Lazer İşaretçi"
+          aria-pressed={laserActive}
+        >
+          <CircleDot size={15} />
+        </button>
+
+        <button
+          type="button"
+          className={`deck-presenter-hud-btn${screenPause === "black" ? " is-active" : ""}`}
+          onClick={() => setScreenPause((p) => (p === "black" ? null : "black"))}
+          title="Siyah Ekran (B)"
+          aria-label="Siyah Ekran"
+          aria-pressed={screenPause === "black"}
+        >
+          <MonitorOff size={15} />
+        </button>
+
+        <button
+          type="button"
+          className={`deck-presenter-hud-btn${screenPause === "white" ? " is-active" : ""}`}
+          onClick={() => setScreenPause((p) => (p === "white" ? null : "white"))}
+          title="Beyaz Ekran (W)"
+          aria-label="Beyaz Ekran"
+          aria-pressed={screenPause === "white"}
+        >
+          <Square size={14} />
+        </button>
+
+        <button
+          type="button"
           className={`deck-presenter-hud-btn${showNotesPeek ? " is-active" : ""}`}
           onClick={() => setShowNotesPeek((v) => !v)}
-          title="Konuşmacı Notlarını Göster/Gizle"
+          title="Konuşmacı Notları (N)"
           aria-label="Konuşmacı Notları"
+          aria-pressed={showNotesPeek}
         >
           <StickyNote size={15} />
         </button>
+
+        <div className="deck-presenter-hud-sep" />
 
         <button
           type="button"

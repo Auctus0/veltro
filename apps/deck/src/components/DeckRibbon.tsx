@@ -1,8 +1,14 @@
 import { useState } from "react";
 import {
   AlignCenter,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  AlignEndHorizontal,
+  AlignEndVertical,
   AlignLeft,
   AlignRight,
+  AlignStartHorizontal,
+  AlignStartVertical,
   ArrowDown,
   ArrowRight,
   ArrowUp,
@@ -52,6 +58,8 @@ import {
   type TextAlign,
 } from "../types/presentation.ts";
 
+export type AlignMode = "left" | "center" | "right" | "top" | "middle" | "bottom";
+
 export interface BuildDeckRibbonOptions {
   theme?: ThemeMode;
   activeSlideIndex: number;
@@ -61,12 +69,14 @@ export interface BuildDeckRibbonOptions {
   slideBackground: string;
   slideTransition: SlideTransition;
   selectedElement: SlideElement | null;
+  selectedCount: number;
   onAddSlide: (layout: SlideLayout) => void;
   onDuplicateSlide: () => void;
   onDeleteSlide: () => void;
   onUpdateTextStyle: (patch: Partial<SlideTextStyle>) => void;
   onUpdateFillColor: (color: string | null) => void;
   onUpdateStrokeColor: (color: string | null) => void;
+  onAlignElements: (alignment: AlignMode) => void;
   onReorderZ: (action: "forward" | "backward" | "front" | "back") => void;
   onDeleteElement: () => void;
   onAddTextBox: () => void;
@@ -144,7 +154,7 @@ function TableDimensionPicker({
 export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
   const textStyle = getElementTextStyle(opts.selectedElement);
   const hasTextTarget = textStyle !== null;
-  const hasElement = opts.selectedElement !== null;
+  const hasElement = opts.selectedCount > 0;
   const currentFill = getElementFill(opts.selectedElement);
   const currentStroke = getElementStroke(opts.selectedElement);
   const currentTextColor = textStyle?.color ?? "#242424";
@@ -367,6 +377,52 @@ export function buildDeckRibbonTabs(opts: BuildDeckRibbonOptions): RibbonTab[] {
           <RibbonDivider />
 
           <RibbonGroup label="Düzenle">
+            <RibbonDropdown
+              size="lg"
+              disabled={!hasElement}
+              icon={<AlignStartVertical size={16} strokeWidth={1.5} />}
+              label="Hizala"
+              tooltip="Seçili öğeleri hizala"
+              items={[
+                {
+                  id: "align-left",
+                  label: "Sola Hizala",
+                  icon: <AlignStartVertical size={14} />,
+                  onSelect: () => opts.onAlignElements("left"),
+                },
+                {
+                  id: "align-center",
+                  label: "Yatay Ortala",
+                  icon: <AlignCenterVertical size={14} />,
+                  onSelect: () => opts.onAlignElements("center"),
+                },
+                {
+                  id: "align-right",
+                  label: "Sağa Hizala",
+                  icon: <AlignEndVertical size={14} />,
+                  onSelect: () => opts.onAlignElements("right"),
+                },
+                {
+                  id: "align-top",
+                  label: "Üste Hizala",
+                  icon: <AlignStartHorizontal size={14} />,
+                  dividerBefore: true,
+                  onSelect: () => opts.onAlignElements("top"),
+                },
+                {
+                  id: "align-middle",
+                  label: "Dikey Ortala",
+                  icon: <AlignCenterHorizontal size={14} />,
+                  onSelect: () => opts.onAlignElements("middle"),
+                },
+                {
+                  id: "align-bottom",
+                  label: "Alta Hizala",
+                  icon: <AlignEndHorizontal size={14} />,
+                  onSelect: () => opts.onAlignElements("bottom"),
+                },
+              ]}
+            />
             <RibbonDropdown
               size="lg"
               disabled={!hasElement}
