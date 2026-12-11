@@ -1,0 +1,30 @@
+{
+  "name": "veltro-office",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/ui",
+    "apps/write",
+    "apps/grid",
+    "apps/deck"
+  ],
+  "scripts": {
+    "typecheck": "npm --workspace=@veltro/ui run typecheck && npm --workspace=@veltro/write run typecheck && npm --workspace=@veltro/grid run typecheck && npm --workspace=@veltro/deck run typecheck",
+    "build:ui": "npm --workspace=@veltro/ui run build",
+    "build:write": "npm --workspace=@veltro/write run build",
+    "build:grid": "npm --workspace=@veltro/grid run build",
+    "build:deck": "npm --workspace=@veltro/deck run build",
+    "test:rust": "cargo test --workspace"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4",
+    "lucide-react": "^0.475",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5.7",
+    "vite": "^6"
+  }
+}

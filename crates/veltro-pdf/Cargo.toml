@@ -1,0 +1,12 @@
+[package]
+name = "veltro-pdf"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+veltro-core = { path = "../veltro-core" }
+thiserror.workspace = true
+anyhow.workspace = true
+pdf-writer.workspace = true
+ttf-parser.workspace = true
+flate2.workspace = true

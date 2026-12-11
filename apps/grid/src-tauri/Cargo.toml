@@ -1,0 +1,23 @@
+[package]
+name = "veltro-grid"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "veltro_grid_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+veltro-core = { path = "../../../crates/veltro-core" }
+veltro-ooxml = { path = "../../../crates/veltro-ooxml" }
+veltro-formula = { path = "../../../crates/veltro-formula" }
+veltro-pdf = { path = "../../../crates/veltro-pdf" }
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-fs.workspace = true
+tauri-plugin-opener.workspace = true
+serde.workspace = true
+serde_json.workspace = true
